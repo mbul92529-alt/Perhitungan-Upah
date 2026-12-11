@@ -81,6 +81,27 @@
 const KEY='haje_wage_static_v1';let data={employees:[],payroll:[],attendance:[],weekInfo:{}};
 const $=id=>document.getElementById(id), rupiah=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
 function monthNow(){let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function seedExampleData(){
+ const seedRows=[
+  ['JACK', '', 0, 6],['OBET','',150000,5],['ANRI','',170000,6],['ROY','',130000,6],
+  ['RISWAN','',150000,5.5],['ADEN','',150000,6],['ANGGA','',150000,5],['DANDI','',150000,6],
+  ['MARTHIN','',130000,6],['DANIEL','',130000,6],['JHONRIS','',130000,5],['RIZKY','',130000,3],
+  ['AGUNG','',130000,6],['RAHMAT','',150000,5],['JUL','',130000,5],['IQBAL','',130000,6],
+  ['LAMSIAR','',130000,1],['SANDRI','',130000,2]
+ ];
+ const month='2026-12';
+ seedRows.forEach((r,index)=>{
+  let e=data.employees.find(x=>x.name.toUpperCase()===r[0]);
+  if(!e){e={id:'seed_'+r[0].toLowerCase(),name:r[0],job:r[1],type:'daily',rate:r[2]};data.employees.push(e)}
+  let remain=r[3], day=1;
+  while(remain>0 && day<=6){
+   let v=Math.min(1,remain),date=month+'-'+String(day).padStart(2,'0');
+   if(!data.attendance.some(a=>a.employeeId===e.id&&a.date===date))data.attendance.push({employeeId:e.id,date,status:String(v)});
+   remain-=v;day++;
+  }
+ });
+ localStorage.setItem(KEY,JSON.stringify(data));
+}
 function load(){try{let old=JSON.parse(localStorage.getItem(KEY)||'{}');data.employees=Array.isArray(old.employees)?old.employees:[];data.payroll=Array.isArray(old.payroll)?old.payroll:[];data.attendance=Array.isArray(old.attendance)?old.attendance:[];data.weekInfo=old.weekInfo&&typeof old.weekInfo==='object'?old.weekInfo:{}}catch(e){}}
 function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
 function safe(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -119,5 +140,5 @@ function renderMaterialPayments(){let info=data.weekInfo[weekKey()]||{};if(!Arra
 function amount(e,p){let base=e.type==='monthly'?Number(e.rate):Number(e.rate)*p.days;return {base,total:base+p.overtime+p.meal+p.extra-p.deduction}}
 function showSlip(){let e=data.employees.find(x=>x.id===$('slipPerson').value),m=$('slipMonth').value,p=data.payroll.find(x=>x.employeeId===e?.id&&x.month===m);if(!e||!p){alert('Data upah untuk karyawan dan periode ini belum diinput.');return}let a=amount(e,p);$('slip').classList.remove('hidden');$('slip').innerHTML='<h2>PT HAJE SEKULA UTAMAINDO</h2><h3>SLIP UPAH KARYAWAN</h3><p>Periode: '+m+'</p><p>Nama: <b>'+safe(e.name)+'</b><br>Jabatan: '+safe(e.job||'-')+'</p>'+table(['Keterangan','Jumlah'],[[e.type==='monthly'?'Upah bulanan':'Upah ('+p.days+' hari)',rupiah(a.base)],['Lembur',rupiah(p.overtime)],['Uang makan',rupiah(p.meal)],['Tambahan lain',rupiah(p.extra)],['Kasbon / potongan','- '+rupiah(p.deduction)],['TOTAL DIBAYARKAN','<b>'+rupiah(a.total)+'</b>']])+'<p class="total">Total: '+rupiah(a.total)+'</p>'}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.pane').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active')}));
-$('month').value=$('slipMonth').value=monthNow();$('reportMonth').value=monthNow();$('reportMonth').addEventListener('change',renderMonthlyReport);$('weekStart').value=(()=>{let d=new Date();d.setDate(d.getDate()-((d.getDay()+1)%7));return d.toISOString().slice(0,10)})();$('weekStart').addEventListener('change',()=>{renderWeek();$('materialDate').value=weekDates()[6]});load();render();
+$('month').value=$('slipMonth').value=monthNow();$('reportMonth').value=monthNow();$('reportMonth').addEventListener('change',renderMonthlyReport);$('weekStart').value=(()=>{let d=new Date();d.setDate(d.getDate()-((d.getDay()+1)%7));return d.toISOString().slice(0,10)})();$('weekStart').addEventListener('change',()=>{renderWeek();$('materialDate').value=weekDates()[6]});load();if(data.employees.length===0)seedExampleData();render();
 </script></body></html>
