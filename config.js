@@ -1,4 +1,4 @@
 window.HAJE_CONFIG = {
-  url: 'ISI_SUPABASE_PROJECT_URL',
-  anonKey: 'ISI_SUPABASE_ANON_KEY'
+  // Isi dengan URL Web App Google Apps Script setelah deployment.
+  apiUrl: 'ISI_URL_WEB_APP_GOOGLE_APPS_SCRIPT'
 };
