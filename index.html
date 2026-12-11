@@ -42,7 +42,7 @@
  </div>
  <div id="weekly" class="pane">
   <div class="card" style="padding:12px;margin-bottom:16px">
-   <div class="report-title"><div><h3 style="margin:0">Rekap Upah Mingguan</h3><p class="muted">Satu minggu ditampilkan terpisah. Riwayat minggu sebelumnya tetap tersimpan.</p></div><button class="gray no-print" onclick="window.print()">Cetak Minggu Ini</button></div>
+   <div class="report-title"><div><h3 style="margin:0">Rekap Upah Mingguan</h3><p class="muted">Satu minggu ditampilkan terpisah. Riwayat minggu sebelumnya tetap tersimpan.</p></div><div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap"><button class="gray" onclick="window.print()">Cetak Minggu Ini</button><button class="gray" onclick="exportWeeklyExcel()">Ekspor Excel</button></div></div>
    <div class="grid no-print">
     <label class="field">Tanggal awal absensi<input id="weekStart" type="date"></label>
     <div class="field"><span>Navigasi input absensi</span><div style="display:flex;gap:8px;margin-top:6px"><button class="gray" onclick="shiftWeek(-7)">← Minggu Sebelumnya</button><button class="gray" onclick="shiftWeek(7)">Minggu Berikutnya →</button></div></div>
@@ -137,6 +137,28 @@ function employeeTransactionTotals(employee,transactions){
  let matched=transactions.filter(x=>String(x.payer||'').trim().toLocaleLowerCase('id-ID')===key);
  return {dana:matched.reduce((s,x)=>s+Number(x.dana||0),0),material:matched.reduce((s,x)=>s+Number(x.material||0),0)};
 }
+function exportWeeklyExcel(){
+ let {from,to}=reportRange();
+ if(!from||!to||from>to){alert('Periksa rentang tanggal laporan.');return}
+ let dates=[];for(let d=from;d<=to;d=datePlus(d,1))dates.push(d);
+ let tx=filteredTransactions();
+ let money=n=>Number(n||0);
+ let rows=data.employees.map((e,i)=>{
+  let days=dates.reduce((s,d)=>{let v=weekAttendance(e.id,d);return s+(v==='1'||v==='0.5'?Number(v):0)},0);
+  let wage=e.type==='daily'?days*money(e.rate):money(e.rate)*dates.length/(new Date(Number(to.slice(0,4)),Number(to.slice(5,7)),0).getDate());
+  let cost=employeeTransactionTotals(e,tx);
+  return [i+1,e.name,days,money(e.rate),cost.dana,cost.material,wage+cost.dana+cost.material];
+ });
+ let totalWage=rows.reduce((s,r)=>s+(r[6]-r[4]-r[5]),0),totalDana=tx.reduce((s,x)=>s+money(x.dana),0),totalMaterial=tx.reduce((s,x)=>s+money(x.material),0);
+ let sheet=(name,dataRows)=>'<Worksheet ss:Name="'+name+'"><Table>'+dataRows.map((row,ri)=>'<Row>'+row.map(v=>'<Cell'+(ri===0?' ss:StyleID="header"':'')+'><Data ss:Type="'+(typeof v==='number'?'Number':'String')+'">'+excelXml(v)+'</Data></Cell>').join('')+'</Row>').join('')+'</Table></Worksheet>';
+ let summary=[['No','Nama Karyawan','Jumlah Hari','Tarif / Nominal Upah','Dana','Material','Total Upah + Biaya'],...rows,['','','','TOTAL UPAH',totalDana,totalMaterial,totalWage+totalDana+totalMaterial]];
+ let transactions=[['Tanggal','Yang Bayar','Dana','Material','Proyek','No. PO'],...tx.map(x=>[x.date||'',x.payer||'',money(x.dana),money(x.material),x.project||'',x.po||''])];
+ let attendance=[['Tanggal',...data.employees.map(e=>e.name)],...dates.map(d=>[d,...data.employees.map(e=>{let v=weekAttendance(e.id,d);return v==='1'?'Hadir (1)':v==='0.5'?'Setengah hari (0,5)':v==='0'?'Tidak hadir (0)':v==='S'?'Sakit/Izin':'-'})])];
+ let xml='<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="header"><Font ss:Bold="1"/><Interior ss:Color="#DCE6F1" ss:Pattern="Solid"/></Style></Styles>'+sheet('Rekap Upah',summary)+sheet('Dana Material',transactions)+sheet('Absensi',attendance)+'</Workbook>';
+ let blob=new Blob([xml],{type:'application/vnd.ms-excel;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='Rekap_Upah_'+from+'_sd_'+to+'.xls';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function excelXml(value){return String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;')}
 function renderMonthlyReport(){
  if(!$('fourWeekReport'))return;
  let {from,to}=reportRange();
