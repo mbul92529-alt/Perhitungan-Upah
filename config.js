@@ -1,5 +1,4 @@
-// Isi dari Supabase: Project Settings > API
 window.HAJE_CONFIG = {
-  url: "https://YOUR-PROJECT.supabase.co",
-  anonKey: "YOUR_SUPABASE_ANON_KEY"
+  url: 'ISI_SUPABASE_PROJECT_URL',
+  anonKey: 'ISI_SUPABASE_ANON_KEY'
 };
