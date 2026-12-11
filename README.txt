@@ -1,57 +1,35 @@
 SISTEM UPAH PT HAJE SEKULA UTAMAINDO
-Versi GitHub Pages - tanpa login/password
+Website: https://mbul92529-alt.github.io/Perhitungan-Upah/
 
-ISI FOLDER
-- index.html : halaman slip upah karyawan.
-- config.js  : konfigurasi koneksi Supabase.
-- schema.sql : struktur database dan pengamanan token.
+ARSITEKTUR
+- Tampilan website: GitHub Pages.
+- Penyimpanan bersama: Google Sheets.
+- Backend: Google Apps Script Web App.
+- Karyawan tidak perlu membuat akun atau password. Setiap karyawan memakai tautan pribadi.
+- HRD masuk ke panel pengelolaan dengan kode rahasia yang hanya disimpan di Script Properties.
 
-MODEL AKSES
-1. Tidak ada formulir login/password.
-2. Setiap karyawan menerima tautan pribadi dengan token acak.
-3. Token hanya memberikan akses ke slip karyawan yang bersangkutan.
-4. Token disimpan di database dalam bentuk hash, bukan teks asli.
-5. Data upah tidak ditaruh di file GitHub.
-6. HRD mengelola data melalui Supabase Table Editor. Website ini belum menyediakan panel input HRD karena panel publik tanpa autentikasi tidak aman.
+LANGKAH PEMASANGAN BACKEND
+1. Buat Google Spreadsheet baru bernama "DATABASE SISTEM UPAH HAJE".
+2. Dari spreadsheet, pilih Extensions > Apps Script.
+3. Hapus kode awal, lalu salin seluruh isi file Code.gs dari repository ini ke editor Apps Script.
+4. Simpan. Pilih fungsi setup lalu klik Run. Berikan izin akses yang diminta.
+5. Buka Project Settings (ikon roda gigi) > Script Properties. Pastikan terdapat SPREADSHEET_ID dan ADMIN_KEY. Simpan ADMIN_KEY untuk HRD; jangan bagikan kepada karyawan.
+6. Klik Deploy > New deployment > pilih Web app.
+7. Execute as: Me. Who has access: Anyone. Klik Deploy dan salin URL Web App yang berakhiran /exec.
+8. Buka file config.js di repository GitHub, ganti ISI_URL_WEB_APP_GOOGLE_APPS_SCRIPT dengan URL /exec tersebut, lalu Commit changes.
+9. Tunggu GitHub Pages memperbarui website.
 
-LANGKAH PENERAPAN
-A. DATABASE
-1. Buat project di https://supabase.com
-2. Buka SQL Editor > New query.
-3. Salin seluruh isi schema.sql, lalu klik Run.
-4. Buka Project Settings > API, salin Project URL dan anon/publishable key.
-5. Isi dua nilai tersebut pada config.js. Jangan gunakan service_role key.
+PENGGUNAAN
+- HRD buka website > Panel HRD > masukkan ADMIN_KEY.
+- Tambahkan karyawan, jabatan, dan upah harian.
+- Masukkan absensi dan komponen upah (lembur, lembur subuh, uang makan, kasbon/potongan, tambahan).
+- Buka tab Tautan Slip, buat tautan pribadi, lalu kirimkan kepada karyawan yang bersangkutan.
+- Karyawan buka tautan itu untuk melihat slip sendiri. Tautan dapat dicetak atau disimpan sebagai PDF.
+- Jika tautan bocor, HRD reset tautan tersebut; tautan lama tidak berlaku.
 
-B. GITHUB PAGES
-1. Upload index.html dan config.js ke repository GitHub.
-2. Aktifkan Settings > Pages > Deploy from a branch.
-3. Pilih branch main dan folder /root, lalu Save.
-4. Buka alamat GitHub Pages repository.
-
-C. DATA KARYAWAN DAN TAUTAN PRIBADI
-1. Supabase > Table Editor > employees > Insert row.
-2. Isi name, job_title, daily_rate, active=true. Simpan.
-3. Di SQL Editor jalankan: select encode(gen_random_bytes(32),'hex') as token_pribadi;
-4. Salin token hasilnya. Jangan bagikan token ini ke orang lain.
-5. Jalankan SQL berikut (ganti TOKEN dan UUID):
-   update public.employees
-   set access_token_hash = encode(digest('TOKEN','sha256'),'hex')
-   where id = 'UUID_KARYAWAN';
-6. Berikan tautan kepada karyawan:
-   https://USERNAME.github.io/NAMA-REPO/?akses=TOKEN&bulan=2026-12
-7. Untuk periode lain, ubah parameter bulan, contoh 2027-01.
-
-D. INPUT ABSENSI DAN KOMPONEN UPAH
-HRD memasukkan data pada Supabase > Table Editor:
-- attendance: employee_id, work_date, status (1, 0.5, 0, S).
-- payroll_items: employee_id, item_date, kind, amount, notes.
-Jenis komponen yang dikenali: LEMBUR, LEMBUR SUBUH, UANG MAKAN,
-KASBON / POTONGAN. Jenis lain masuk sebagai tambahan lain.
-
-PENTING TENTANG KEAMANAN
-- Tautan token adalah kunci akses pribadi. Siapa pun yang memiliki tautan dapat melihat slip karyawan tersebut.
-- Jika tautan tersebar, nonaktifkan karyawan (active=false), buat token baru dan perbarui hash.
-- Jangan membuat daftar tautan karyawan pada halaman publik.
-- Jangan memasukkan data gaji, token asli, atau service_role key ke GitHub.
-- GitHub Pages hanya menyajikan tampilan. Database dan kontrol akses berada di Supabase.
-- Admin/HRD tidak dapat mengubah data melalui halaman publik ini. Perubahan dilakukan dari dashboard Supabase yang aksesnya hanya diberikan kepada HRD.
+CATATAN PENTING
+- File Code.gs ini harus dijalankan pada Apps Script yang dibuat dari Google Spreadsheet agar setup() dapat menemukan spreadsheet aktif.
+- Jangan mengubah atau membagikan ADMIN_KEY. Kode ini dimasukkan HRD saat membuka panel; tidak ditanam di file publik GitHub.
+- Tautan karyawan adalah rahasia akses. Siapa pun yang memiliki tautan dapat melihat slip milik pemegang tautan itu.
+- GitHub Pages sendiri tidak menyimpan data. Seluruh data bersama disimpan di Google Sheets.
+- Versi ini merupakan implementasi awal. Sebelum dipakai untuk penggajian resmi, uji beberapa contoh perhitungan dan cocokkan dengan aturan upah perusahaan, termasuk gaji bulanan, tarif lembur, dan komponen khusus. Rumus upah dasar saat ini adalah upah harian x total hari efektif (status 1 atau 0,5); komponen tambahan dan potongan diinput terpisah.
