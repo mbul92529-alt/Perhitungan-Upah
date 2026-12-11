@@ -27,7 +27,7 @@ function doGet(e) {
   let result;
   try {
     if (action === 'slip') result = getSlip_(p.token, p.month);
-    else if (action === 'adminData') { requireAdmin_(p.adminKey); result = getAdminData_(); }
+    else if (action === 'adminData') { requireSession_(p.sessionId); result = getAdminData_(); }
     else result = {ok:false,error:'Aksi tidak dikenal.'};
   } catch(err) { result = {ok:false,error:String(err.message || err)}; }
   const json = JSON.stringify(result);
@@ -51,7 +51,7 @@ function doPost(e) {
       const x = body.record || {};
       if (!x.employee_id || !x.work_date) throw new Error('Karyawan dan tanggal wajib diisi.');
       if (!['1','0.5','0','S'].includes(String(x.status))) throw new Error('Status absensi tidak valid.');
-      upsert_(ss.getSheetByName('attendance'), {id:Utilities.getUuid(),employee_id:x.employee_id,work_date:x.work_date,status:String(x.status)});
+      upsert_(ss.getSheetByName('attendance'), {id:String(x.employee_id)+'_'+String(x.work_date),employee_id:x.employee_id,work_date:x.work_date,status:String(x.status)});
       out = {ok:true};
     } else if (action === 'saveItem') {
       const x = body.record || {};
@@ -84,7 +84,7 @@ function requireAdmin_(key) {
   const saved = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
   if (!saved || !key || key !== saved) throw new Error('Kode HRD salah atau belum disetel.');
 }
-function db_() {
+function requireSession_(sessionId) {\n  if (!sessionId || CacheService.getScriptCache().get('haje_session_' + sessionId) !== '1') throw new Error('Sesi HRD berakhir. Silakan masuk kembali.');\n}\nfunction db_() {
   const id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
   if (!id) throw new Error('Jalankan setup() terlebih dahulu.');
   return SpreadsheetApp.openById(id);
