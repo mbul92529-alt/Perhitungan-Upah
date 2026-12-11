@@ -80,9 +80,10 @@
  <div id="slips" class="pane">
   <div class="grid">
    <label class="field">Karyawan<select id="slipPerson"></select></label>
-   <label class="field">Periode<input id="slipMonth" type="month"></label>
+   <label class="field">Tanggal Awal Minggu<input id="slipFrom" type="date"></label>
+   <label class="field">Tanggal Akhir Minggu<input id="slipTo" type="date"></label>
   </div>
-  <button onclick="showSlip()">Tampilkan Slip</button>
+  <button onclick="showSlip()">Tampilkan Slip Mingguan</button>
   <div id="slip" class="summary hidden"></div>
   <button class="gray no-print" onclick="window.print()">Cetak / Simpan PDF</button>
  </div>
@@ -191,7 +192,18 @@ function addWeeklyTransaction(){let dana=Number($('weekDana').value||0),material
 function deleteWeeklyTransaction(id){if(!confirm('Hapus transaksi ini?'))return;Object.values(data.weekInfo||{}).forEach(info=>{if(Array.isArray(info.transactions))info.transactions=info.transactions.filter(x=>x.id!==id)});localStorage.setItem(KEY,JSON.stringify(data));renderWeek()}
 function renderMaterialPayments(){let items=filteredTransactions();let rows=items.map(x=>[rupiah(x.dana),rupiah(x.material),safe(x.date||'-'),safe(x.payer||'-'),safe(x.project||'-'),safe(x.po||'-'),'<button class="red no-print" onclick="deleteWeeklyTransaction(\''+x.id+'\')">Hapus</button>']);$('materialPaymentList').innerHTML=table(['Dana','Material','Tanggal','Yang Bayar','Proyek','No. PO','Aksi'],rows);let td=items.reduce((s,x)=>s+Number(x.dana||0),0),tm=items.reduce((s,x)=>s+Number(x.material||0),0);$('materialPaymentList').innerHTML+='<p class="total">Total Dana: '+rupiah(td)+' | Total Material: '+rupiah(tm)+'</p>'}
 function amount(e,p){let base=e.type==='monthly'?Number(e.rate):Number(e.rate)*p.days;return {base,total:base+p.overtime+p.meal+p.extra-p.deduction}}
-function showSlip(){let e=data.employees.find(x=>x.id===$('slipPerson').value),m=$('slipMonth').value,p=data.payroll.find(x=>x.employeeId===e?.id&&x.month===m);if(!e||!p){alert('Data upah untuk karyawan dan periode ini belum diinput.');return}let a=amount(e,p);$('slip').classList.remove('hidden');$('slip').innerHTML='<h2>PT HAJE SEKULA UTAMAINDO</h2><h3>SLIP UPAH KARYAWAN</h3><p>Periode: '+m+'</p><p>Nama: <b>'+safe(e.name)+'</b><br>Jabatan: '+safe(e.job||'-')+'</p>'+table(['Keterangan','Jumlah'],[[e.type==='monthly'?'Upah bulanan':'Upah ('+p.days+' hari)',rupiah(a.base)],['Lembur',rupiah(p.overtime)],['Uang makan',rupiah(p.meal)],['Tambahan lain',rupiah(p.extra)],['Kasbon / potongan','- '+rupiah(p.deduction)],['TOTAL DIBAYARKAN','<b>'+rupiah(a.total)+'</b>']])+'<p class="total">Total: '+rupiah(a.total)+'</p>'}
+function showSlip(){
+ let e=data.employees.find(x=>x.id===$('slipPerson').value),from=$('slipFrom').value,to=$('slipTo').value;
+ if(!e||!from||!to||from>to){alert('Pilih karyawan dan rentang tanggal yang benar.');return}
+ let dates=[];for(let d=from;d<=to;d=datePlus(d,1))dates.push(d);
+ let days=dates.reduce((s,d)=>{let v=weekAttendance(e.id,d);return s+(v==='1'||v==='0.5'?Number(v):0)},0);
+ let base=e.type==='daily'?days*Number(e.rate):Number(e.rate)*dates.length/(new Date(Number(to.slice(0,4)),Number(to.slice(5,7)),0).getDate());
+ let tx=allTransactions().filter(x=>x.date&&x.date>=from&&x.date<=to);
+ let cost=employeeTransactionTotals(e,tx);
+ let total=base+cost.dana+cost.material;
+ $('slip').classList.remove('hidden');
+ $('slip').innerHTML='<h2>PT HAJE SEKULA UTAMAINDO</h2><h3>SLIP UPAH MINGGUAN</h3><p>Periode: '+from+' sampai '+to+'</p><p>Nama: <b>'+safe(e.name)+'</b><br>Jabatan: '+safe(e.job||'-')+'</p>'+table(['Keterangan','Jumlah'],[[e.type==='monthly'?'Upah bulanan (proporsional)':'Upah ('+days+' hari)',rupiah(base)],['Dana yang dibayarkan',rupiah(cost.dana)],['Material yang dibayarkan',rupiah(cost.material)],['TOTAL DIBAYARKAN','<b>'+rupiah(total)+'</b>']])+'<p class="total">Total: '+rupiah(total)+'</p>';
+}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.pane').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active')}));
-$('month').value=$('slipMonth').value=monthNow();$('weekStart').value=(()=>{let d=new Date();d.setDate(d.getDate()-((d.getDay()+1)%7));return d.toISOString().slice(0,10)})();$('weekStart').addEventListener('change',()=>{renderWeek();$('materialDate').value=weekDates()[6]});load();if(data.employees.length===0)seedExampleData();$('reportFrom').value=weekKey();$('reportTo').value=weekDates()[6];render();
+$('month').value=monthNow();$('slipFrom').value=weekKey();$('slipTo').value=weekDates()[6];$('slipFrom').addEventListener('change',()=>{$('slipTo').value=datePlus($('slipFrom').value,6)});$('weekStart').value=(()=>{let d=new Date();d.setDate(d.getDate()-((d.getDay()+1)%7));return d.toISOString().slice(0,10)})();$('weekStart').addEventListener('change',()=>{renderWeek();$('materialDate').value=weekDates()[6]});load();if(data.employees.length===0)seedExampleData();$('reportFrom').value=weekKey();$('reportTo').value=weekDates()[6];render();
 </script></body></html>
