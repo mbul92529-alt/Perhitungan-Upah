@@ -28,6 +28,8 @@
 <label class="field">Jabatan<input id="employeeJob"></label>
 <label class="field">Jenis upah<select id="wageType"><option value="daily">Harian</option><option value="monthly">Bulanan</option></select></label>
 <label class="field">Tarif upah (Rp)<input id="wageRate" type="number" min="0" required></label>
+<label class="field">Email akun karyawan<input id="employeeEmail" type="email" required></label>
+<label class="field">Password awal (min. 10 karakter)<input id="employeePassword" type="password" minlength="10" required></label>
 <div style="align-self:end;padding-bottom:14px"><button type="submit">Simpan Karyawan</button></div>
 </form><p id="employeeMessage" class="muted"></p></div>
 <div class="card"><h3>Daftar Karyawan</h3><div id="employeeTable" class="table"></div></div>
@@ -44,7 +46,7 @@
 <div style="align-self:end;padding-bottom:14px"><button type="submit">Simpan Upah</button></div>
 </form><p id="payrollMessage" class="muted"></p></div>
 </section>
-<section class="card"><h3 id="payrollHeading">Slip Upah</h3><p class="muted">Data yang ditampilkan berasal dari database Supabase. Karyawan hanya dapat membaca data miliknya sesuai aturan RLS.</p><div id="payrollTable" class="table"></div></section>
+<section class="card"><h3 id="payrollHeading">Slip Upah</h3><p class="muted">Data yang ditampilkan berasal dari database Supabase. Karyawan hanya dapat membaca data miliknya sesuai aturan RLS.</p><div class="row" style="margin-bottom:12px"><button id="exportPayroll" class="secondary">Ekspor Excel / CSV</button><button id="printPayroll" class="secondary">Cetak Slip</button></div><div id="payrollTable" class="table"></div></section>
 <div class="notice">Tahap integrasi awal: login, verifikasi role, pengelolaan data karyawan, dan data upah. Modul absensi, transaksi dana/material, ekspor Excel, serta cetak slip akan disambungkan pada tahap berikutnya.</div>
 </section>
 </main>
@@ -91,14 +93,16 @@ async function loadEmployees(){
  employees=data||[];
  $('employeeTable').innerHTML='<table><thead><tr><th>Nama</th><th>Jabatan</th><th>Jenis</th><th>Tarif</th><th>Aksi</th></tr></thead><tbody>'+
  (employees.map(e=>'<tr><td>'+esc(e.name)+'</td><td>'+esc(e.job||'-')+'</td><td>'+(e.wage_type==='monthly'?'Bulanan':'Harian')+'</td><td>'+money(e.wage_rate)+'</td><td><button class="secondary" onclick="editEmployee(\''+e.id+'\')">Edit</button> <button class="danger" onclick="deleteEmployee(\''+e.id+'\')">Hapus</button></td></tr>').join('')||'<tr><td colspan="5">Belum ada data karyawan.</td></tr>')+'</tbody></table>';
- $('payEmployee').innerHTML=employees.map(e=>'<option value="'+e.id+'">'+esc(e.name)+'</option>').join('');
+ const opts=employees.map(e=>'<option value="'+e.id+'">'+esc(e.name)+'</option>').join('');
+ $('payEmployee').innerHTML=opts;$('attendanceEmployee').innerHTML=opts;$('txEmployee').innerHTML='<option value="">Umum / tidak terkait karyawan</option>'+opts;
+ await loadAttendance();await loadTransactions();
 }
 $('employeeForm').addEventListener('submit',async e=>{
  e.preventDefault();
- const row={name:$('employeeName').value.trim(),job:$('employeeJob').value.trim(),wage_type:$('wageType').value,wage_rate:Number($('wageRate').value)};
- const {error}=await db.from('employees').insert(row);
- if(error){msg('employeeMessage','Gagal menyimpan: '+error.message,'error');return}
- e.target.reset();msg('employeeMessage','Data karyawan berhasil disimpan.','success');await loadEmployees();
+ const payload={name:$('employeeName').value.trim(),job:$('employeeJob').value.trim(),wage_type:$('wageType').value,wage_rate:Number($('wageRate').value),email:$('employeeEmail').value.trim(),password:$('employeePassword').value};
+ const {data,error}=await db.functions.invoke('admin-create-employee',{body:payload});
+ if(error||data?.error){msg('employeeMessage','Gagal membuat akun: '+(data?.error||error.message),'error');return}
+ e.target.reset();msg('employeeMessage','Akun dan data karyawan berhasil dibuat. Berikan email dan password awal secara pribadi kepada karyawan.','success');await loadEmployees();
 });
 window.editEmployee=async id=>{
  const e=employees.find(x=>x.id===id);if(!e)return;
@@ -119,24 +123,63 @@ $('payrollForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const start=$('periodStart').value,end=$('periodEnd').value;
  if(start>end){msg('payrollMessage','Tanggal awal tidak boleh melewati tanggal akhir.','error');return}
- const row={employee_id:$('payEmployee').value,period_start:start,period_end:end,days_worked:Number($('daysWorked').value||0),overtime:Number($('overtime').value||0),meal_allowance:Number($('meal').value||0),additional_pay:Number($('additional').value||0),deduction:Number($('deduction').value||0)};
+ const selected=employees.find(x=>x.id===$('payEmployee').value);
+ const days=Number($('daysWorked').value||0);
+ const base=selected?(selected.wage_type==='daily'?Number(selected.wage_rate)*days:Number(selected.wage_rate)*days/30):0;
+ const row={employee_id:$('payEmployee').value,period_start:start,period_end:end,days_worked:days,base_pay:base,overtime:Number($('overtime').value||0),meal_allowance:Number($('meal').value||0),additional_pay:Number($('additional').value||0),deduction:Number($('deduction').value||0)};
+ row.total_pay=row.base_pay+row.overtime+row.meal_allowance+row.additional_pay-row.deduction;
  if(Object.values(row).some(v=>typeof v==='number'&&v<0)){msg('payrollMessage','Nominal tidak boleh negatif.','error');return}
  const {error}=await db.from('payroll').upsert(row,{onConflict:'employee_id,period_start,period_end'});
  if(error){msg('payrollMessage','Gagal menyimpan upah: '+error.message,'error');return}
  msg('payrollMessage','Perhitungan upah berhasil disimpan.','success');await loadPayroll();
 });
 async function loadPayroll(){
- let query=db.from('payroll').select('id,employee_id,period_start,period_end,days_worked,overtime,meal_allowance,additional_pay,deduction').order('period_start',{ascending:false});
+ let query=db.from('payroll').select('id,employee_id,period_start,period_end,days_worked,base_pay,overtime,meal_allowance,additional_pay,deduction,total_pay').order('period_start',{ascending:false});
  const {data,error}=await query;
  if(error){$('payrollTable').textContent='Gagal memuat data upah: '+error.message;return}
  const rows=data||[];
  const ids=[...new Set(rows.map(x=>x.employee_id))];
  let names={};
  if(ids.length){const {data:es}=await db.from('employees').select('id,name').in('id',ids);(es||[]).forEach(x=>names[x.id]=x.name)}
- $('payrollTable').innerHTML='<table><thead><tr><th>Karyawan</th><th>Periode</th><th>Hari</th><th>Lembur</th><th>Uang makan</th><th>Tambahan</th><th>Potongan</th><th>Total komponen</th></tr></thead><tbody>'+
- (rows.map(p=>{const total=Number(p.overtime)+Number(p.meal_allowance)+Number(p.additional_pay)-Number(p.deduction);return '<tr><td>'+esc(names[p.employee_id]||'Karyawan')+'</td><td>'+p.period_start+' – '+p.period_end+'</td><td>'+p.days_worked+'</td><td>'+money(p.overtime)+'</td><td>'+money(p.meal_allowance)+'</td><td>'+money(p.additional_pay)+'</td><td>'+money(p.deduction)+'</td><td>'+money(total)+'</td></tr>'}).join('')||'<tr><td colspan="8">Belum ada data upah.</td></tr>')+'</tbody></table>';
+ $('payrollTable').innerHTML='<table><thead><tr><th>Karyawan</th><th>Periode</th><th>Hari</th><th>Upah dasar</th><th>Lembur</th><th>Uang makan</th><th>Tambahan</th><th>Potongan</th><th>Total diterima</th></tr></thead><tbody>'+
+ (rows.map(p=>{const total=Number(p.total_pay??(Number(p.base_pay)+Number(p.overtime)+Number(p.meal_allowance)+Number(p.additional_pay)-Number(p.deduction)));return '<tr><td>'+esc(names[p.employee_id]||'Karyawan')+'</td><td>'+p.period_start+' – '+p.period_end+'</td><td>'+p.days_worked+'</td><td>'+money(p.overtime)+'</td><td>'+money(p.meal_allowance)+'</td><td>'+money(p.additional_pay)+'</td><td>'+money(p.deduction)+'</td><td>'+money(total)+'</td></tr>'}).join('')||'<tr><td colspan="9">Belum ada data upah.</td></tr>')+'</tbody></table>';
 }
-db.auth.onAuthStateChange((_event,session)=>{if(!session){currentUser=null;currentProfile=null;showLogin()}});
+
+async function loadAttendance(){
+ const {data,error}=await db.from('attendance').select('id,employee_id,work_date,status').order('work_date',{ascending:false}).limit(100);
+ if(error){$('attendanceTable').textContent='Gagal memuat absensi: '+error.message;return}
+ const names=Object.fromEntries(employees.map(e=>[e.id,e.name]));
+ $('attendanceTable').innerHTML='<table><thead><tr><th>Tanggal</th><th>Karyawan</th><th>Status</th></tr></thead><tbody>'+((data||[]).map(a=>'<tr><td>'+a.work_date+'</td><td>'+esc(names[a.employee_id]||'Karyawan')+'</td><td>'+({'1':'Hadir penuh','0.5':'Setengah hari','0':'Tidak hadir','S':'Sakit/Izin'}[a.status]||a.status)+'</td></tr>').join('')||'<tr><td colspan="3">Belum ada absensi.</td></tr>')+'</tbody></table>';
+}
+$('attendanceForm').addEventListener('submit',async e=>{
+ e.preventDefault();const row={employee_id:$('attendanceEmployee').value,work_date:$('attendanceDate').value,status:$('attendanceStatus').value};
+ const {error}=await db.from('attendance').upsert(row,{onConflict:'employee_id,work_date'});
+ if(error){msg('attendanceMessage','Gagal menyimpan absensi: '+error.message,'error');return}
+ msg('attendanceMessage','Absensi berhasil disimpan.','success');await loadAttendance();
+});
+async function loadTransactions(){
+ const {data,error}=await db.from('transactions').select('transaction_date,payer,dana,material,project,po_number,employee_id').order('transaction_date',{ascending:false}).limit(100);
+ if(error){$('transactionTable').textContent='Gagal memuat transaksi: '+error.message;return}
+ const names=Object.fromEntries(employees.map(e=>[e.id,e.name]));
+ $('transactionTable').innerHTML='<table><thead><tr><th>Tanggal</th><th>Karyawan</th><th>Pembayar/Vendor</th><th>Dana</th><th>Material</th><th>Proyek</th><th>PO</th></tr></thead><tbody>'+((data||[]).map(t=>'<tr><td>'+t.transaction_date+'</td><td>'+esc(names[t.employee_id]||'-')+'</td><td>'+esc(t.payer||'-')+'</td><td>'+money(t.dana)+'</td><td>'+money(t.material)+'</td><td>'+esc(t.project||'-')+'</td><td>'+esc(t.po_number||'-')+'</td></tr>').join('')||'<tr><td colspan="7">Belum ada transaksi.</td></tr>')+'</tbody></table>';
+}
+$('transactionForm').addEventListener('submit',async e=>{
+ e.preventDefault();const row={transaction_date:$('txDate').value,employee_id:$('txEmployee').value||null,payer:$('txPayer').value.trim(),dana:Number($('txDana').value||0),material:Number($('txMaterial').value||0),project:$('txProject').value.trim(),po_number:$('txPO').value.trim()};
+ const {error}=await db.from('transactions').insert(row);
+ if(error){msg('txMessage','Gagal menyimpan transaksi: '+error.message,'error');return}
+ msg('txMessage','Transaksi berhasil disimpan.','success');e.target.reset();await loadTransactions();
+});
+$('exportPayroll').addEventListener('click',async()=>{
+ const {data,error}=await db.from('payroll').select('employee_id,period_start,period_end,days_worked,base_pay,overtime,meal_allowance,additional_pay,deduction,total_pay').order('period_start',{ascending:false});
+ if(error){alert(error.message);return}
+ const ids=[...new Set((data||[]).map(x=>x.employee_id))];let names={};
+ if(ids.length){const {data:es}=await db.from('employees').select('id,name').in('id',ids);(es||[]).forEach(x=>names[x.id]=x.name)}
+ const rows=[['Nama','Tanggal Awal','Tanggal Akhir','Hari Kerja','Upah Dasar','Lembur','Uang Makan','Tambahan','Potongan','Total Diterima'],...(data||[]).map(p=>[names[p.employee_id]||'',p.period_start,p.period_end,p.days_worked,p.base_pay,p.overtime,p.meal_allowance,p.additional_pay,p.deduction,p.total_pay])];
+ const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='data-upah-pt-haje.csv';a.click();URL.revokeObjectURL(a.href);
+});
+$('printPayroll').addEventListener('click',()=>window.print());
+\ndb.auth.onAuthStateChange((_event,session)=>{if(!session){currentUser=null;currentProfile=null;showLogin()}});
 refresh();
 </script>
 </body>
