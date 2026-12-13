@@ -10,7 +10,7 @@
 .auth-card h2{margin:0 0 8px;color:#142b45}.auth-card p{color:#64748b;line-height:1.5}
 .auth-card input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:9px;margin:6px 0 14px;font:15px Arial}
 .auth-card button{width:100%;padding:13px}.auth-error{color:#b42318;font-size:13px;min-height:18px}.auth-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-</style></head>
+.password-wrap{display:flex;align-items:stretch;gap:8px}.password-wrap input{flex:1;min-width:0}.password-toggle{margin-top:6px;padding:0 14px;background:#e7edf5;color:#21364e;border:1px solid #cbd5e1;border-radius:8px;font-weight:bold}.password-toggle:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}</style></head>
 <body>
 <header><div class="auth-top"><div><h1>PT HAJE SEKULA UTAMAINDO</h1><p>Sistem Perhitungan Upah Karyawan</p></div><div id="accountBar" class="hidden"><span id="accountName" style="margin-right:10px;font-size:13px"></span><button class="gray" onclick="signOutPayroll()">Keluar</button></div></div></header>
 <section id="loginGate" class="auth-card">
@@ -18,7 +18,12 @@
  <p>Masuk menggunakan email dan kata sandi akun yang sudah terdaftar.</p>
  <form id="loginForm">
   <label class="field">Email<input id="loginEmail" type="email" autocomplete="username" required placeholder="nama@email.com"></label>
-  <label class="field">Kata sandi<input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Masukkan kata sandi"></label>
+  <label class="field">Kata sandi
+   <div class="password-wrap">
+    <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Masukkan kata sandi">
+    <button id="togglePassword" class="password-toggle" type="button" aria-label="Tampilkan kata sandi" aria-pressed="false">Lihat</button>
+   </div>
+  </label>
   <button id="loginButton" type="submit">Masuk</button>
   <div id="loginError" class="auth-error" role="alert"></div>
  </form>
@@ -259,6 +264,14 @@ async function verifyPayrollSession(session){
  showLoginError('');
  enterPayroll(profile);
 }
+$('togglePassword').addEventListener('click',()=>{
+ const input=$('loginPassword');
+ const show=input.type==='password';
+ input.type=show?'text':'password';
+ $('togglePassword').textContent=show?'Sembunyikan':'Lihat';
+ $('togglePassword').setAttribute('aria-label',show?'Sembunyikan kata sandi':'Tampilkan kata sandi');
+ $('togglePassword').setAttribute('aria-pressed',String(show));
+});
 $('loginForm').addEventListener('submit',async event=>{
  event.preventDefault();const button=$('loginButton');button.disabled=true;button.textContent='Memeriksa...';showLoginError('');
  try{
