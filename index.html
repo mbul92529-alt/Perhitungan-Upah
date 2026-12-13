@@ -10,7 +10,7 @@
 .auth-card h2{margin:0 0 8px;color:#142b45}.auth-card p{color:#64748b;line-height:1.5}
 .auth-card input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:9px;margin:6px 0 14px;font:15px Arial}
 .auth-card button{width:100%;padding:13px}.auth-error{color:#b42318;font-size:13px;min-height:18px}.auth-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.password-wrap{position:relative;width:100%}.password-wrap input{width:100%;padding-right:100px!important}.password-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:auto!important;margin:0;padding:7px 10px;background:#e7edf5;color:#21364e;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;font-weight:bold;z-index:2}.password-toggle:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}</style></head>
+.password-wrap{position:relative;width:100%}.password-wrap input{width:100%;padding-right:54px!important}.password-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:36px!important;min-width:36px;height:36px;margin:0;padding:0!important;display:grid;place-items:center;background:transparent;color:#475569;border:0;border-radius:7px;z-index:2}.password-toggle svg{width:20px;height:20px;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.password-toggle:hover{background:#e7edf5}.password-toggle:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}</style></head>
 <body>
 <header><div class="auth-top"><div><h1>PT HAJE SEKULA UTAMAINDO</h1><p>Sistem Perhitungan Upah Karyawan</p></div><div id="accountBar" class="hidden"><span id="accountName" style="margin-right:10px;font-size:13px"></span><button class="gray" onclick="signOutPayroll()">Keluar</button></div></div></header>
 <section id="loginGate" class="auth-card">
@@ -21,7 +21,7 @@
   <label class="field">Kata sandi
    <div class="password-wrap">
     <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Masukkan kata sandi">
-    <button id="togglePassword" class="password-toggle" type="button" aria-label="Tampilkan kata sandi" aria-pressed="false">Lihat</button>
+    <button id="togglePassword" class="password-toggle" type="button" aria-label="Tampilkan kata sandi" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
    </div>
   </label>
   <button id="loginButton" type="submit">Masuk</button>
@@ -268,7 +268,7 @@ $('togglePassword').addEventListener('click',()=>{
  const input=$('loginPassword');
  const show=input.type==='password';
  input.type=show?'text':'password';
- $('togglePassword').textContent=show?'Sembunyikan':'Lihat';
+ $('togglePassword').innerHTML=show?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 10.6a2 2 0 002.8 2.8"></path><path d="M9.9 5.2A10.8 10.8 0 0112 5c6.4 0 10 7 10 7a15.7 15.7 0 01-3.1 3.8"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.3 0 2.5-.3 3.6-.8"></path></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
  $('togglePassword').setAttribute('aria-label',show?'Sembunyikan kata sandi':'Tampilkan kata sandi');
  $('togglePassword').setAttribute('aria-pressed',String(show));
 });
