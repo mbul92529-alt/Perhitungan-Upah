@@ -45,6 +45,24 @@
 <label class="field">Kasbon/potongan (Rp)<input id="deduction" type="number" min="0" value="0"></label>
 <div style="align-self:end;padding-bottom:14px"><button type="submit">Simpan Upah</button></div>
 </form><p id="payrollMessage" class="muted"></p></div>
+<div class="card"><h3>Absensi Harian</h3>
+<form id="attendanceForm" class="grid">
+<label class="field">Karyawan<select id="attendanceEmployee" required></select></label>
+<label class="field">Tanggal<input id="attendanceDate" type="date" required></label>
+<label class="field">Status<select id="attendanceStatus"><option value="1">Hadir penuh</option><option value="0.5">Setengah hari</option><option value="0">Tidak hadir</option><option value="S">Sakit / Izin</option></select></label>
+<div style="align-self:end;padding-bottom:14px"><button type="submit">Simpan Absensi</button></div>
+</form><p id="attendanceMessage" class="muted"></p><div id="attendanceTable" class="table"></div></div>
+<div class="card"><h3>Transaksi Dana dan Material</h3>
+<form id="transactionForm" class="grid">
+<label class="field">Tanggal<input id="txDate" type="date" required></label>
+<label class="field">Karyawan (opsional)<select id="txEmployee"></select></label>
+<label class="field">Pembayar / Vendor<input id="txPayer"></label>
+<label class="field">Dana (Rp)<input id="txDana" type="number" min="0" value="0"></label>
+<label class="field">Material (Rp)<input id="txMaterial" type="number" min="0" value="0"></label>
+<label class="field">Nama Proyek<input id="txProject"></label>
+<label class="field">Nomor PO<input id="txPO"></label>
+<div style="align-self:end;padding-bottom:14px"><button type="submit">Simpan Transaksi</button></div>
+</form><p id="txMessage" class="muted"></p><div id="transactionTable" class="table"></div></div>
 </section>
 <section class="card"><h3 id="payrollHeading">Slip Upah</h3><p class="muted">Data yang ditampilkan berasal dari database Supabase. Karyawan hanya dapat membaca data miliknya sesuai aturan RLS.</p><div class="row" style="margin-bottom:12px"><button id="exportPayroll" class="secondary">Ekspor Excel / CSV</button><button id="printPayroll" class="secondary">Cetak Slip</button></div><div id="payrollTable" class="table"></div></section>
 <div class="notice">Tahap integrasi awal: login, verifikasi role, pengelolaan data karyawan, dan data upah. Modul absensi, transaksi dana/material, ekspor Excel, serta cetak slip akan disambungkan pada tahap berikutnya.</div>
@@ -142,7 +160,7 @@ async function loadPayroll(){
  let names={};
  if(ids.length){const {data:es}=await db.from('employees').select('id,name').in('id',ids);(es||[]).forEach(x=>names[x.id]=x.name)}
  $('payrollTable').innerHTML='<table><thead><tr><th>Karyawan</th><th>Periode</th><th>Hari</th><th>Upah dasar</th><th>Lembur</th><th>Uang makan</th><th>Tambahan</th><th>Potongan</th><th>Total diterima</th></tr></thead><tbody>'+
- (rows.map(p=>{const total=Number(p.total_pay??(Number(p.base_pay)+Number(p.overtime)+Number(p.meal_allowance)+Number(p.additional_pay)-Number(p.deduction)));return '<tr><td>'+esc(names[p.employee_id]||'Karyawan')+'</td><td>'+p.period_start+' – '+p.period_end+'</td><td>'+p.days_worked+'</td><td>'+money(p.overtime)+'</td><td>'+money(p.meal_allowance)+'</td><td>'+money(p.additional_pay)+'</td><td>'+money(p.deduction)+'</td><td>'+money(total)+'</td></tr>'}).join('')||'<tr><td colspan="9">Belum ada data upah.</td></tr>')+'</tbody></table>';
+ (rows.map(p=>{const total=Number(p.total_pay??(Number(p.base_pay)+Number(p.overtime)+Number(p.meal_allowance)+Number(p.additional_pay)-Number(p.deduction)));return '<tr><td>'+esc(names[p.employee_id]||'Karyawan')+'</td><td>'+p.period_start+' – '+p.period_end+'</td><td>'+p.days_worked+'</td><td>'+money(p.base_pay)+'</td><td>'+money(p.overtime)+'</td><td>'+money(p.meal_allowance)+'</td><td>'+money(p.additional_pay)+'</td><td>'+money(p.deduction)+'</td><td>'+money(total)+'</td></tr>'}).join('')||'<tr><td colspan="9">Belum ada data upah.</td></tr>')+'</tbody></table>';
 }
 
 async function loadAttendance(){
