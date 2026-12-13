@@ -234,7 +234,10 @@ function initPayrollApp(){$('month').value=weekKey();$('periodEnd').value=weekDa
 <script>
 const AUTH_SUPABASE_URL='https://rkvzeoqyehwhucihcvih.supabase.co';
 const AUTH_SUPABASE_KEY='sb_publishable_FTGaQDyetlvlapPPWlfJNw_DEvZ-6qj';
-const authClient=window.supabase.createClient(AUTH_SUPABASE_URL,AUTH_SUPABASE_KEY);
+// Sesi disimpan per-tab: tetap aktif saat halaman di-refresh, tetapi berakhir saat tab/browser ditutup.
+const authClient=window.supabase.createClient(AUTH_SUPABASE_URL,AUTH_SUPABASE_KEY,{
+ auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.sessionStorage}
+});
 let payrollAuthReady=false;
 function showLoginError(message){$('loginError').textContent=message||''}
 function enterPayroll(profile){
