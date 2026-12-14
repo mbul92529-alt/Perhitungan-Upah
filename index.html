@@ -460,21 +460,36 @@ async function signOutPayroll(){await authClient.auth.signOut();location.reload(
 authClient.auth.getSession().then(({data,error})=>{if(error){showLoginError('Tidak dapat memeriksa sesi login. Muat ulang halaman.');return;}verifyPayrollSession(data.session);}).catch(()=>showLoginError('Koneksi ke layanan login gagal. Periksa internet lalu muat ulang.'));
 $('showSignup').addEventListener('click',event=>{event.preventDefault();$('signupPanel').classList.remove('hidden');$('loginForm').classList.add('hidden');$('showSignup').classList.add('hidden');$('signupMessage').textContent='';});
 $('showLogin').addEventListener('click',event=>{event.preventDefault();$('signupPanel').classList.add('hidden');$('loginForm').classList.remove('hidden');$('showSignup').classList.remove('hidden');$('signupMessage').textContent='';});
+let signupInProgress=false;
 $('signupForm').addEventListener('submit',async event=>{
  event.preventDefault();
- const name=$('signupName').value.trim(),email=$('signupEmail').value.trim(),password=$('signupPassword').value,confirmPassword=$('signupConfirm').value,button=$('signupButton'),message=$('signupMessage');
+ if(signupInProgress)return;
+ const name=$('signupName').value.trim(),email=$('signupEmail').value.trim().toLowerCase(),password=$('signupPassword').value,confirmPassword=$('signupConfirm').value,button=$('signupButton'),message=$('signupMessage');
  message.textContent='';
+ if(!name){message.textContent='Please enter your full name.';return;}
  if(password.length<8){message.textContent='Password must be at least 8 characters.';return;}
  if(password!==confirmPassword){message.textContent='Passwords do not match.';return;}
- button.disabled=true;button.textContent='Creating account...';
+ signupInProgress=true;button.disabled=true;button.textContent='Creating account...';
+ let timeoutId;
  try{
-  const {data,error}=await authClient.auth.signUp({email,password,options:{data:{full_name:name,registration_pending:true},emailRedirectTo:'https://mbul92529-alt.github.io/Perhitungan-Upah/'}});
+  const request=authClient.auth.signUp({email,password,options:{data:{full_name:name,registration_pending:true},emailRedirectTo:'https://mbul92529-alt.github.io/Perhitungan-Upah/'}});
+  const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('Registration is taking too long. Check your connection and Supabase SMTP settings. Do not submit this email again until you check whether the account was created.')),25000);});
+  const {data,error}=await Promise.race([request,timeout]);
   if(error)throw error;
+  if(data.user?.identities?.length===0){
+   message.textContent='This email is already registered. Please sign in or ask the administrator to check the existing account.';
+   return;
+  }
   if(data.session)await authClient.auth.signOut();
-  message.textContent=data.user?.identities?.length===0?'An account with this email may already exist. Please try logging in or contact the administrator.':'Registration submitted. Check your email for a confirmation link if requested. Your account will be available after the company administrator grants access.';
+  message.textContent='Registration request received. Check your email for the confirmation link. After confirming, wait for company administrator approval before signing in.';
   $('signupForm').reset();
- }catch(error){message.textContent=error.message||'Registration failed. Please try again.';}
- finally{button.disabled=false;button.textContent='Create Account';}
+ }catch(error){
+  const raw=error?.message||'Registration failed. Please try again.';
+  message.textContent=/rate limit/i.test(raw)?'Email sending limit reached. Wait before requesting another confirmation email.':raw;
+ }finally{
+  clearTimeout(timeoutId);
+  signupInProgress=false;button.disabled=false;button.textContent='Create Account';
+ }
 });
 authClient.auth.onAuthStateChange((event,session)=>{
  if(event==='SIGNED_IN'&&session)verifyPayrollSession(session);
