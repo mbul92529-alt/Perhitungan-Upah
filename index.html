@@ -271,6 +271,33 @@ document.addEventListener('keydown',event=>{
  else if(event.key==='ArrowRight'){area.scrollLeft+=50;event.preventDefault();}
  else if(event.key==='ArrowLeft'){area.scrollLeft-=50;event.preventDefault();}
 });
+// Shortcut keyboard umum untuk navigasi sistem. Tombol standar browser tetap dipertahankan.
+document.addEventListener('keydown',event=>{
+ const typing=event.target?.matches?.('input,textarea,select,[contenteditable="true"]');
+ // Alt+1..4 berpindah ke empat menu utama (kecuali saat sedang mengetik).
+ if(event.altKey&&!event.ctrlKey&&!event.metaKey&&['1','2','3','4'].includes(event.key)&&!typing){
+  const tabs=[...document.querySelectorAll('.tabs [data-tab]')];
+  const tab=tabs[Number(event.key)-1];
+  if(tab&&!tab.disabled){event.preventDefault();tab.click();tab.focus();}
+  return;
+ }
+ // Ctrl+Enter mengirim formulir yang sedang difokuskan.
+ if(event.ctrlKey&&event.key==='Enter'){
+  const form=event.target?.closest?.('form');
+  if(form){event.preventDefault();if(form.requestSubmit)form.requestSubmit();else form.submit();}
+  return;
+ }
+ // Escape menutup panel pendaftaran bila sedang terbuka.
+ if(event.key==='Escape'){
+  const panel=document.getElementById('signupPanel');
+  if(panel&&!panel.classList.contains('hidden')){
+   event.preventDefault();panel.classList.add('hidden');
+   document.getElementById('loginForm')?.classList.remove('hidden');
+   document.getElementById('showSignup')?.classList.remove('hidden');
+   document.getElementById('showSignup')?.focus();
+  }
+ }
+});
 function initPayrollApp(){$('month').value=weekKey();$('periodEnd').value=weekDates()[6];$('month').addEventListener('change',()=>{$('periodEnd').value=datePlus($('month').value,6)});$('slipFrom').value=weekKey();$('slipTo').value=weekDates()[6];$('slipFrom').addEventListener('change',()=>{$('slipTo').value=datePlus($('slipFrom').value,6)});$('weekStart').value=(()=>{let d=new Date();d.setDate(d.getDate()-((d.getDay()+1)%7));return d.toISOString().slice(0,10)})();$('weekStart').addEventListener('change',()=>{renderWeek();$('materialDate').value=weekDates()[6]});load();if(data.employees.length===0)seedExampleData();$('reportFrom').value=weekKey();$('reportTo').value=weekDates()[6];render();}
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
