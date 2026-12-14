@@ -396,7 +396,11 @@ try{
   console.error('Supabase SDK belum berhasil dimuat.');
  }
 }catch(initError){console.error('Gagal menginisialisasi Supabase:',initError);}
-let payrollAuthReady=false;
+let payrollAuthReady=false,remoteSyncTimer=null,remoteSyncBusy=false;
+function setCloudStatus(t){const e=document.getElementById('cloudSyncStatus');if(e)e.textContent=t}
+function queueRemoteSync(){if(remoteSyncTimer)clearTimeout(remoteSyncTimer);remoteSyncTimer=setTimeout(syncWorkspaceToCloud,1200)}
+async function syncWorkspaceToCloud(){if(remoteSyncBusy||!authClient)return;remoteSyncBusy=true;try{const {data:s}=await authClient.auth.getSession();const user=s?.session?.user;if(!user)return;const {data:p,error:pe}=await authClient.from('profiles').select('role').eq('id',user.id).single();if(pe||p?.role!=='admin')return;setCloudStatus('Sinkronisasi ke Supabase...');const {error}=await authClient.from('payroll_workspace').upsert({user_id:user.id,payload:data,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error){setCloudStatus('Cloud belum aktif. Jalankan SQL setup.');console.warn('Cloud sync:',error.message)}else setCloudStatus('Tersinkron ke Supabase • '+new Date().toLocaleTimeString('id-ID'))}catch(e){setCloudStatus('Sinkronisasi tertunda');console.warn(e)}finally{remoteSyncBusy=false}}
+async function loadRemoteWorkspace(){if(!authClient)return;try{const {data:s}=await authClient.auth.getSession();const user=s?.session?.user;if(!user)return;const {data:p,error:pe}=await authClient.from('profiles').select('role').eq('id',user.id).single();if(pe||p?.role!=='admin')return;const {data:r,error}=await authClient.from('payroll_workspace').select('payload,updated_at').eq('user_id',user.id).maybeSingle();if(error){setCloudStatus('Database cloud belum disiapkan. Jalankan SQL setup.');console.warn('Cloud load:',error.message);return}if(r?.payload){const v=r.payload;data={employees:Array.isArray(v.employees)?v.employees:[],payroll:Array.isArray(v.payroll)?v.payroll:[],attendance:Array.isArray(v.attendance)?v.attendance:[],weekInfo:v.weekInfo||{},dateColors:v.dateColors||{},loans:Array.isArray(v.loans)?v.loans:[]};localStorage.setItem(KEY,JSON.stringify(data));render();setCloudStatus('Data cloud dimuat • '+new Date(r.updated_at||Date.now()).toLocaleString('id-ID'))}else{await syncWorkspaceToCloud();setCloudStatus('Data lokal awal disimpan ke cloud.')}}catch(e){setCloudStatus('Data lokal tetap aman; cloud belum tersambung.');console.warn(e)}}
 function showLoginError(message){$('loginError').textContent=message||''}
 async function enterPayroll(profile){
  $('loginGate').classList.add('hidden');
@@ -404,6 +408,7 @@ async function enterPayroll(profile){
  $('accountBar').classList.remove('hidden');
  $('accountName').textContent=profile?.full_name||'Admin';
  if(!payrollAuthReady){payrollAuthReady=true;initPayrollApp();}
+ await loadRemoteWorkspace();
  $('approvalMessage').textContent='Membersihkan riwayat persetujuan lama...';
  const {data:cleanupData,error:cleanupError}=await authClient.functions.invoke('clear-account-history');
  if(cleanupError){
