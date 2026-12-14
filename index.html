@@ -10,7 +10,7 @@
 button:disabled{opacity:.6;cursor:not-allowed}
 .hidden{display:none!important}@media(max-width:550px){.wrap{margin:12px auto}.card{padding:14px}}@media print{header,.tabs,.no-print{display:none!important}.pane{display:none!important}#slips.pane.active{display:block!important}body{background:white}.wrap{margin:0}.card{border:0}}
 
-.auth-card{max-width:430px;margin:8vh auto 24px;padding:26px;background:#fff;border:1px solid #dce4ee;border-radius:16px;box-shadow:0 18px 50px rgba(15,35,60,.12)}
+#loginGate{position:relative;z-index:20;pointer-events:auto;isolation:isolate}#loginGate button,#loginGate a,#loginGate input{pointer-events:auto;position:relative}#loginGate button{touch-action:manipulation;cursor:pointer} .auth-card{max-width:430px;margin:8vh auto 24px;padding:26px;background:#fff;border:1px solid #dce4ee;border-radius:16px;box-shadow:0 18px 50px rgba(15,35,60,.12)}
 .auth-card h2{margin:0 0 8px;color:#142b45}.auth-card p{color:#64748b;line-height:1.5}
 .auth-card input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:9px;margin:6px 0 14px;font:15px Arial}
 .auth-card button{width:100%;padding:13px}.auth-error{color:#b42318;font-size:13px;min-height:18px}.auth-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -320,9 +320,9 @@ document.addEventListener('keydown',event=>{
 function initPayrollApp(){$('dateColorDate').value=weekKey();$('month').value=weekKey();$('periodEnd').value=weekDates()[6];$('month').addEventListener('change',()=>{$('periodEnd').value=datePlus($('month').value,6)});$('slipFrom').value=weekKey();$('slipTo').value=weekDates()[6];$('slipFrom').addEventListener('change',()=>{$('slipTo').value=datePlus($('slipFrom').value,6)});$('weekStart').value=(()=>{let d=new Date();d.setDate(d.getDate()-((d.getDay()+1)%7));return d.toISOString().slice(0,10)})();$('weekStart').addEventListener('change',()=>{renderWeek();$('materialDate').value=weekDates()[6]});load();if(data.employees.length===0)seedExampleData();$('reportFrom').value=weekKey();$('reportTo').value=weekDates()[6];render();}
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\\/script>');}</script>
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
 <script>
-if(!window.supabase){document.getElementById("loginError").textContent="Layanan login gagal dimuat. Periksa koneksi internet atau pemblokir CDN, lalu muat ulang halaman.";throw new Error("Supabase JavaScript SDK gagal dimuat dari CDN utama dan cadangan.");}
+if(!window.supabase){document.getElementById("loginError").textContent="Layanan login gagal dimuat. Periksa koneksi internet, lalu muat ulang halaman.";throw new Error("Supabase JavaScript SDK gagal dimuat.");}
 const AUTH_SUPABASE_URL='https://rkvzeoqyehwhucihcvih.supabase.co';
 const AUTH_SUPABASE_KEY='sb_publishable_FTGaQDyetlvlapPPWlfJNw_DEvZ-6qj';
 // Sesi disimpan per-tab: tetap aktif saat halaman di-refresh, tetapi berakhir saat tab/browser ditutup.
