@@ -18,9 +18,30 @@ button:disabled{opacity:.6;cursor:not-allowed}
 #weekGrid table tfoot th{background:#168BFF!important;color:#FFFFFF!important;font-weight:800!important;border:1px solid #0B63CE!important}
 #weekGrid table tfoot th:first-child{background:#0866D5!important;color:#FFFFFF!important}
 .metric{background:#fff;border:1px solid #dbe4ef;border-radius:10px;padding:14px}.metric span{display:block;color:#64748b;font-size:12px}.metric strong{display:block;font-size:20px;margin-top:7px;color:#142b45}
+
+/* Preferensi tampilan dan bahasa */
+.preferences{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.preferences button{padding:8px 11px;font-size:12px}
+.preferences select{padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#172437}
+.preference-label{font-size:12px;color:#e2e8f0}
+body.dark{background:#101827;color:#e5edf7}
+body.dark header{background:#091321}
+body.dark .card,body.dark .auth-card,body.dark .metric{background:#1b293b;color:#e5edf7;border-color:#34445a}
+body.dark .tabs button,body.dark button.gray{background:#33445b;color:#e5edf7}
+body.dark .tabs button.active{background:#2457d6;color:#fff}
+body.dark .field input,body.dark .field select,body.dark .auth-card input,body.dark .preferences select{background:#101b2a;color:#e5edf7;border-color:#465a73}
+body.dark th{background:#26364b;color:#c4d0df}
+body.dark td{border-color:#34445a}
+body.dark .summary,body.dark .date-color-tools{background:#243348;border-color:#40536b;color:#e5edf7}
+body.dark .muted,body.dark .metric span{color:#a9b8ca}
+body.dark .metric strong,body.dark .total{color:#e5edf7}
+body.dark .report-total{background:#203c48;border-color:#42616c;color:#e5edf7}
+body.dark .auth-card h2{color:#e5edf7}
+body.dark .password-toggle{color:#d6e1ef}
+@media(max-width:550px){.preferences{justify-content:flex-end}.preference-label{display:none}}
 </style></head>
 <body>
-<header><div class="auth-top"><div><h1>PT HAJE SEKULA UTAMAINDO</h1><p>Sistem Perhitungan Upah Karyawan</p></div><div id="accountBar" class="hidden"><span id="accountName" style="margin-right:10px;font-size:13px"></span><button class="gray" onclick="signOutPayroll()">Keluar</button></div></div></header>
+<header><div class="auth-top"><div><h1>PT HAJE SEKULA UTAMAINDO</h1><p>Sistem Perhitungan Upah Karyawan</p></div><div class="preferences no-print"><button id="themeToggle" class="gray" type="button">Mode Gelap</button><label class="preference-label" for="languageSelect">Bahasa</label><select id="languageSelect" aria-label="Pilih bahasa"><option value="id">Indonesia</option><option value="en">English</option><option value="zh">中文</option></select></div><div id="accountBar" class="hidden"><span id="accountName" style="margin-right:10px;font-size:13px"></span><button class="gray" onclick="signOutPayroll()">Keluar</button></div></div></header>
 <section id="loginGate" class="auth-card">
  <h2>Login Sistem Upah</h2>
  <p>Masuk menggunakan email dan kata sandi akun yang sudah terdaftar.</p>
@@ -428,6 +449,145 @@ function deleteLoanEntry(id){if(!confirm('Hapus transaksi kasbon ini?'))return;i
 function exportBackup(){let blob=new Blob([JSON.stringify({app:'Perhitungan Upah',version:2,exportedAt:new Date().toISOString(),data},null,2)],{type:'application/json'});let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='backup-perhitungan-upah-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}
 function importBackupFile(file){if(!file)return;let reader=new FileReader();reader.onload=()=>{try{let p=JSON.parse(reader.result);p=p.data||p;if(!Array.isArray(p.employees)||!Array.isArray(p.payroll)||!Array.isArray(p.attendance)||!p.weekInfo)throw new Error('Struktur backup tidak sesuai');if(!confirm('Backup akan mengganti data saat ini. Lanjutkan?'))return;data={employees:p.employees,payroll:p.payroll,attendance:p.attendance,weekInfo:p.weekInfo,dateColors:p.dateColors||{},loans:Array.isArray(p.loans)?p.loans:[]};persistData();render();alert('Backup berhasil dipulihkan')}catch(e){alert('File backup tidak valid: '+e.message)}};reader.onerror=()=>alert('File gagal dibaca');reader.readAsText(file)}
 function initPayrollApp(){['dashboardFrom','dashboardTo'].forEach(id=>$(id).addEventListener('change',renderDashboard));$('dateColorDate').value=weekKey();$('loanDate').value=new Date().toISOString().slice(0,10);$('employeeSearch').addEventListener('input',()=>render());['month','periodEnd'].forEach(id=>$(id).addEventListener('change',renderInputPayrollSummary));['days','person'].forEach(id=>$(id).addEventListener('change',renderInputPayrollSummary));['loanFilterSearch'].forEach(id=>$(id).addEventListener('input',renderLoanLedger));['loanFilterType','loanFilterFrom','loanFilterTo'].forEach(id=>$(id).addEventListener('change',renderLoanLedger));$('importBackupButton').addEventListener('click',()=>$('backupFile').click());$('backupFile').addEventListener('change',e=>{importBackupFile(e.target.files?.[0]);e.target.value=''});$('month').value=weekKey();$('periodEnd').value=weekDates()[6];$('month').addEventListener('change',()=>{$('periodEnd').value=datePlus($('month').value,6)});$('slipFrom').value=weekKey();$('slipTo').value=weekDates()[6];$('slipFrom').addEventListener('change',()=>{$('slipTo').value=datePlus($('slipFrom').value,6)});$('weekStart').value=(()=>{let d=new Date();d.setDate(d.getDate()-((d.getDay()+1)%7));return d.toISOString().slice(0,10)})();$('weekStart').addEventListener('change',()=>{renderWeek();$('materialDate').value=weekDates()[6];$('dashboardFrom').value=weekKey();$('dashboardTo').value=weekDates()[6];renderDashboard()});$('dashboardFrom').value=weekKey();$('dashboardTo').value=weekDates()[6];load();if(data.employees.length===0)seedExampleData();$('reportFrom').value=weekKey();$('reportTo').value=weekDates()[6];render();}
+
+</script>
+<script>
+(function(){
+ const translations={
+ en:{
+ "Sistem Perhitungan Upah Karyawan":"Employee Payroll System","Keluar":"Sign Out","Mode Terang":"Light Mode","Mode Gelap":"Dark Mode","Bahasa":"Language",
+ "Login Sistem Upah":"Payroll System Login","Masuk menggunakan email dan kata sandi akun yang sudah terdaftar.":"Sign in with your registered email and password.",
+ "Kata sandi":"Password","Masukkan kata sandi":"Enter your password","Masuk":"Sign In","Tampilkan kata sandi":"Show password","Sembunyikan kata sandi":"Hide password",
+ "Portal Slip Upah Karyawan":"Employee Payslip Portal","Memuat data upah...":"Loading payroll data...","Riwayat slip upah":"Payslip history",
+ "Data ditampilkan dari akun karyawan yang sedang login. Akses dibatasi oleh kebijakan RLS Supabase.":"Data is shown for the signed-in employee account. Access is restricted by Supabase RLS policies.",
+ "Persetujuan Akun Karyawan":"Employee Account Approval","Periksa pendaftaran baru sebelum memberikan persetujuan.":"Review new registrations before approving them.","Muat Ulang":"Refresh",
+ "Memuat permintaan akun...":"Loading account requests...","Catatan: persetujuan akun belum otomatis membuka akses slip. Pemetaan akun ke data karyawan dan sinkronisasi payroll harus diselesaikan terlebih dahulu.":"Note: approval does not automatically enable payslip access. Account-to-employee mapping and payroll synchronization must be completed first.",
+ "Dashboard":"Dashboard","Data Karyawan":"Employees","Input Upah":"Payroll Entry","Laporan Mingguan":"Weekly Report","Slip Upah":"Payslips","Kasbon":"Loans",
+ "Dari Tanggal":"From Date","Sampai Tanggal":"To Date","Status Penyimpanan":"Storage Status","Menunggu sinkronisasi database...":"Waiting for database synchronization...",
+ "Backup lokal dan sinkronisasi cloud Supabase.":"Local backup and Supabase cloud synchronization.","Backup Data JSON":"Back Up JSON","Pulihkan Backup":"Restore Backup",
+ "Aktivitas Kasbon Terbaru":"Recent Loan Activity","Nama karyawan":"Employee Name","Jabatan":"Position","Jenis upah":"Wage Type","Harian":"Daily","Bulanan":"Monthly",
+ "Tarif upah (Rp)":"Wage Rate (IDR)","Simpan Karyawan":"Save Employee","Simpan Perubahan":"Save Changes","Batal Edit":"Cancel Edit","Daftar Karyawan":"Employee List",
+ "Cari nama / jabatan":"Search name / position","Ketik nama atau jabatan...":"Type a name or position...",
+ "Pilih karyawan":"Select Employee","Tanggal Awal Minggu":"Week Start Date","Tanggal Akhir Minggu":"Week End Date","Jumlah hari kerja":"Working Days",
+ "Lembur (Rp)":"Overtime (IDR)","Uang makan (Rp)":"Meal Allowance (IDR)","Tambahan lain (Rp)":"Other Additions (IDR)","Kasbon / potongan (Rp)":"Loan / Other Deduction (IDR)",
+ "Pemotongan kasbon (Rp)":"Loan Deduction (IDR)","Simpan Perhitungan Upah":"Save Payroll","Simpan & Tampilkan Slip Mingguan":"Save & View Weekly Payslip",
+ "Isi jumlah hari kerja untuk karyawan harian. Untuk karyawan bulanan, upah dasar mengikuti tarif bulanan.":"Enter working days for daily employees. Monthly employees are paid according to their monthly rate.",
+ "Rekap Total Gaji Semua Karyawan":"Total Payroll for All Employees","Perhitungan otomatis mengikuti periode tanggal input upah dan absensi. Potongan kasbon dihitung terpisah.":"Automatically calculated for the selected payroll and attendance period. Loan deductions are shown separately.",
+ "Rekap Upah Mingguan":"Weekly Payroll Summary","Satu minggu ditampilkan terpisah. Riwayat minggu sebelumnya tetap tersimpan.":"Each week is shown separately. Previous weeks remain saved.",
+ "Cetak Minggu Ini":"Print This Week","Ekspor Excel":"Export Excel","Tanggal awal absensi":"Attendance Start Date","Navigasi input absensi":"Attendance Navigation",
+ "Minggu Sebelumnya":"Previous Week","Minggu Berikutnya":"Next Week","Cari Rekap Berdasarkan Tanggal":"Find Report by Date","Tampilkan Rekap":"Show Report",
+ "Rekap Dana / Material / Proyek Minggu Ini":"Weekly Funds / Materials / Project Summary","Input Absensi Harian":"Daily Attendance Entry","Cetak Laporan":"Print Report",
+ "Tanggal merah / hari libur":"Holiday Date","Warna latar":"Background Color","Terapkan Warna":"Apply Color","Kembalikan Warna":"Reset Color",
+ "Warna diterapkan ke seluruh baris tanggal dan tersimpan di browser ini.":"The color is applied to the entire date row and saved in this browser.",
+ "Rekap Dana / Material / Proyek":"Funds / Materials / Project Summary","Dana (Rp)":"Funds (IDR)","Material (Rp)":"Materials (IDR)","Tanggal":"Date",
+ "Yang bayar":"Paid By","Proyek":"Project","No. PO":"PO Number","+ Simpan Transaksi":"Save Transaction",
+ "Setiap transaksi yang disimpan otomatis masuk ke rekap mingguan dan ikut tercetak.":"Saved transactions are automatically included in the weekly summary and printout.",
+ "Keterangan absensi: 1 = hadir, 0,5 = setengah hari, 0 = tidak hadir, S = sakit/izin, kosong = belum diisi.":"Attendance: 1 = present, 0.5 = half day, 0 = absent, S = sick/leave, blank = not entered.",
+ "Karyawan":"Employee","Tampilkan Slip Mingguan":"View Weekly Payslip","Cetak / Simpan PDF":"Print / Save PDF",
+ "Catat Kasbon / Pelunasan":"Record Loan / Repayment","Jenis transaksi":"Transaction Type","Kasbon baru":"New Loan","Pembayaran kasbon":"Loan Repayment",
+ "Nominal (Rp)":"Amount (IDR)","Keterangan":"Description","Catatan transaksi":"Transaction note","Simpan Transaksi Kasbon":"Save Loan Transaction",
+ "Saldo Kasbon Karyawan":"Employee Loan Balances","Riwayat Kasbon":"Loan History","Cari karyawan":"Search employee","Semua jenis":"All types",
+ "Terapkan Filter":"Apply Filter","Reset Filter":"Reset Filter","Email":"Email","Kata sandi":"Password","Full name":"Full name",
+ "Email address":"Email address","Password":"Password","Confirm password":"Confirm password","Create an Account":"Create an Account",
+ "Register with your email address. Your access must be approved by the company administrator.":"Register with your email address. Your access must be approved by the company administrator.",
+ "Create Account":"Create Account","Back to login":"Back to login","Please enter your full name.":"Please enter your full name.",
+ "Passwords do not match.":"Passwords do not match.","At least 8 characters":"At least 8 characters","Your full name":"Your full name",
+ "This email is already registered. Please sign in or ask the administrator to check the existing account.":"This email is already registered. Please sign in or ask the administrator to check the existing account.",
+ "Nama":"Name","No":"No.","Hari":"Days","Upah Dasar":"Base Wage","Tambahan":"Additions","Potongan Lain":"Other Deductions",
+ "Total Kasbon":"Total Loans","Pelunasan Tunai":"Cash Repayment","Potongan Kasbon dari Gaji":"Loan Deduction from Payroll","Sisa Kasbon":"Remaining Loan",
+ "Total Diterima":"Net Pay","TOTAL":"TOTAL","Belum ada data.":"No data available.","Tanggal Awal":"Start Date","Tanggal Akhir":"End Date"
+ },
+ zh:{
+ "Sistem Perhitungan Upah Karyawan":"员工工资计算系统","Keluar":"退出","Mode Terang":"浅色模式","Mode Gelap":"深色模式","Bahasa":"语言",
+ "Login Sistem Upah":"工资系统登录","Masuk menggunakan email dan kata sandi akun yang sudah terdaftar.":"使用已注册账户的电子邮件和密码登录。",
+ "Kata sandi":"密码","Masukkan kata sandi":"请输入密码","Masuk":"登录","Tampilkan kata sandi":"显示密码","Sembunyikan kata sandi":"隐藏密码",
+ "Portal Slip Upah Karyawan":"员工工资单门户","Memuat data upah...":"正在加载工资数据...","Riwayat slip upah":"工资单记录",
+ "Data ditampilkan dari akun karyawan yang sedang login. Akses dibatasi oleh kebijakan RLS Supabase.":"此处显示当前登录员工账户的数据。访问受 Supabase RLS 策略限制。",
+ "Persetujuan Akun Karyawan":"员工账户审批","Periksa pendaftaran baru sebelum memberikan persetujuan.":"请在批准前检查新注册信息。","Muat Ulang":"刷新",
+ "Memuat permintaan akun...":"正在加载账户申请...","Catatan: persetujuan akun belum otomatis membuka akses slip. Pemetaan akun ke data karyawan dan sinkronisasi payroll harus diselesaikan terlebih dahulu.":"注意：批准账户不会自动开放工资单访问权限。必须先完成账户与员工资料关联及工资数据同步。",
+ "Dashboard":"仪表板","Data Karyawan":"员工资料","Input Upah":"工资录入","Laporan Mingguan":"每周报告","Slip Upah":"工资单","Kasbon":"借款",
+ "Dari Tanggal":"开始日期","Sampai Tanggal":"结束日期","Status Penyimpanan":"存储状态","Menunggu sinkronisasi database...":"等待数据库同步...",
+ "Backup lokal dan sinkronisasi cloud Supabase.":"本地备份和 Supabase 云同步。","Backup Data JSON":"备份 JSON 数据","Pulihkan Backup":"恢复备份",
+ "Aktivitas Kasbon Terbaru":"最近借款记录","Nama karyawan":"员工姓名","Jabatan":"职位","Jenis upah":"工资类型","Harian":"日薪","Bulanan":"月薪",
+ "Tarif upah (Rp)":"工资标准（印尼盾）","Simpan Karyawan":"保存员工","Simpan Perubahan":"保存更改","Batal Edit":"取消编辑","Daftar Karyawan":"员工列表",
+ "Cari nama / jabatan":"搜索姓名/职位","Ketik nama atau jabatan...":"输入姓名或职位...",
+ "Pilih karyawan":"选择员工","Tanggal Awal Minggu":"每周开始日期","Tanggal Akhir Minggu":"每周结束日期","Jumlah hari kerja":"工作天数",
+ "Lembur (Rp)":"加班费（印尼盾）","Uang makan (Rp)":"餐补（印尼盾）","Tambahan lain (Rp)":"其他补贴（印尼盾）","Kasbon / potongan (Rp)":"借款/其他扣款（印尼盾）",
+ "Pemotongan kasbon (Rp)":"工资借款扣款（印尼盾）","Simpan Perhitungan Upah":"保存工资计算","Simpan & Tampilkan Slip Mingguan":"保存并查看每周工资单",
+ "Isi jumlah hari kerja untuk karyawan harian. Untuk karyawan bulanan, upah dasar mengikuti tarif bulanan.":"日薪员工请输入工作天数。月薪员工按月工资标准计算。",
+ "Rekap Total Gaji Semua Karyawan":"全体员工工资汇总","Perhitungan otomatis mengikuti periode tanggal input upah dan absensi. Potongan kasbon dihitung terpisah.":"根据所选工资和考勤日期范围自动计算。借款扣款单独列示。",
+ "Rekap Upah Mingguan":"每周工资汇总","Satu minggu ditampilkan terpisah. Riwayat minggu sebelumnya tetap tersimpan.":"每周单独显示，之前各周记录仍会保留。",
+ "Cetak Minggu Ini":"打印本周","Ekspor Excel":"导出 Excel","Tanggal awal absensi":"考勤开始日期","Navigasi input absensi":"考勤导航",
+ "Minggu Sebelumnya":"上一周","Minggu Berikutnya":"下一周","Cari Rekap Berdasarkan Tanggal":"按日期查询报告","Tampilkan Rekap":"显示报告",
+ "Rekap Dana / Material / Proyek Minggu Ini":"本周资金/材料/项目汇总","Input Absensi Harian":"每日考勤录入","Cetak Laporan":"打印报告",
+ "Tanggal merah / hari libur":"节假日日期","Warna latar":"背景颜色","Terapkan Warna":"应用颜色","Kembalikan Warna":"恢复颜色",
+ "Warna diterapkan ke seluruh baris tanggal dan tersimpan di browser ini.":"颜色将应用于整行日期，并保存在此浏览器中。",
+ "Dana (Rp)":"资金（印尼盾）","Material (Rp)":"材料（印尼盾）","Tanggal":"日期","Yang bayar":"付款人","Proyek":"项目","No. PO":"采购订单号",
+ "Setiap transaksi yang disimpan otomatis masuk ke rekap mingguan dan ikut tercetak.":"保存的交易将自动计入每周汇总并可打印。",
+ "Keterangan absensi: 1 = hadir, 0,5 = setengah hari, 0 = tidak hadir, S = sakit/izin, kosong = belum diisi.":"考勤说明：1=出勤，0.5=半天，0=缺勤，S=病假/事假，空白=未填写。",
+ "Karyawan":"员工","Tampilkan Slip Mingguan":"查看每周工资单","Cetak / Simpan PDF":"打印/保存 PDF",
+ "Catat Kasbon / Pelunasan":"登记借款/还款","Jenis transaksi":"交易类型","Kasbon baru":"新借款","Pembayaran kasbon":"偿还借款",
+ "Nominal (Rp)":"金额（印尼盾）","Keterangan":"说明","Catatan transaksi":"交易备注","Simpan Transaksi Kasbon":"保存借款交易",
+ "Saldo Kasbon Karyawan":"员工借款余额","Riwayat Kasbon":"借款记录","Cari karyawan":"搜索员工","Semua jenis":"所有类型",
+ "Terapkan Filter":"应用筛选","Reset Filter":"重置筛选","Email":"电子邮件","Full name":"姓名","Email address":"电子邮件地址",
+ "Password":"密码","Confirm password":"确认密码","Create an Account":"创建账户","Create Account":"创建账户","Back to login":"返回登录",
+ "Nama":"姓名","No":"序号","Hari":"天数","Upah Dasar":"基本工资","Tambahan":"补贴","Potongan Lain":"其他扣款",
+ "Total Kasbon":"借款总额","Pelunasan Tunai":"现金还款","Potongan Kasbon dari Gaji":"工资扣除借款","Sisa Kasbon":"剩余借款",
+ "Total Diterima":"实发工资","TOTAL":"合计","Belum ada data.":"暂无数据。","Tanggal Awal":"开始日期","Tanggal Akhir":"结束日期"
+ }};
+ const originalLanguage={
+  "Create an Account":"Create an Account","Full name":"Full name","Email address":"Email address","Password":"Password","Confirm password":"Confirm password",
+  "Register with your email address. Your access must be approved by the company administrator.":"Register with your email address. Your access must be approved by the company administrator."
+ };
+ const themeKey='payroll-theme',langKey='payroll-language';
+ function translateNode(node,lang){
+  const raw=node.nodeValue||'',trim=raw.trim();if(!trim)return;
+  const dict=translations[lang]||{};let value=dict[trim];
+  if(!value&&lang==='id')value=originalLanguage[trim]||trim;
+  if(value&&value!==trim)node.nodeValue=raw.replace(trim,value);
+ }
+ function applyLanguage(lang){
+  document.documentElement.lang=lang==='zh'?'zh-CN':lang;
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  let node;while(node=walker.nextNode())translateNode(node,lang);
+  document.querySelectorAll('[placeholder]').forEach(el=>{
+   const original=el.getAttribute('data-original-placeholder')||el.placeholder;
+   if(!el.hasAttribute('data-original-placeholder'))el.setAttribute('data-original-placeholder',original);
+   const dict=translations[lang]||{};el.placeholder=dict[original]||original;
+  });
+  document.querySelectorAll('[aria-label]').forEach(el=>{
+   const original=el.getAttribute('data-original-aria')||el.getAttribute('aria-label');
+   if(!el.hasAttribute('data-original-aria'))el.setAttribute('data-original-aria',original);
+   el.setAttribute('aria-label',(translations[lang]||{})[original]||original);
+  });
+  document.title=lang==='en'?'Payroll System | PT Haje Sekula Utamaindo':lang==='zh'?'工资系统 | PT Haje Sekula Utamaindo':'Sistem Upah | PT Haje Sekula Utamaindo';
+ }
+ function applyTheme(theme){
+  document.body.classList.toggle('dark',theme==='dark');
+  const button=document.getElementById('themeToggle');if(button)button.textContent=theme==='dark'?(document.getElementById('languageSelect')?.value==='en'?'Light Mode':document.getElementById('languageSelect')?.value==='zh'?'浅色模式':'Mode Terang'):(document.getElementById('languageSelect')?.value==='en'?'Dark Mode':document.getElementById('languageSelect')?.value==='zh'?'深色模式':'Mode Gelap');
+  localStorage.setItem(themeKey,theme);
+ }
+ const select=document.getElementById('languageSelect'),themeButton=document.getElementById('themeToggle');
+ const savedLang=localStorage.getItem(langKey)||'id',savedTheme=localStorage.getItem(themeKey)||'light';
+ if(select)select.value=savedLang;
+ applyTheme(savedTheme);applyLanguage(savedLang);
+ if(select)select.addEventListener('change',()=>{localStorage.setItem(langKey,select.value);applyLanguage(select.value);applyTheme(document.body.classList.contains('dark')?'dark':'light');});
+ if(themeButton)themeButton.addEventListener('click',()=>applyTheme(document.body.classList.contains('dark')?'light':'dark'));
+ const observer=new MutationObserver(records=>{
+  const lang=localStorage.getItem(langKey)||'id';
+  for(const record of records){
+   record.addedNodes&&record.addedNodes.forEach(added=>{
+    if(added.nodeType===Node.TEXT_NODE)translateNode(added,lang);
+    else if(added.nodeType===Node.ELEMENT_NODE){
+     const walker=document.createTreeWalker(added,NodeFilter.SHOW_TEXT);let n;
+     while(n=walker.nextNode())translateNode(n,lang);
+     added.querySelectorAll?.('[placeholder]').forEach(el=>{const original=el.getAttribute('data-original-placeholder')||el.placeholder;if(!el.hasAttribute('data-original-placeholder'))el.setAttribute('data-original-placeholder',original);el.placeholder=(translations[lang]||{})[original]||original;});
+    }
+   });
+  }
+ });
+ observer.observe(document.body,{childList:true,subtree:true});
+})();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
