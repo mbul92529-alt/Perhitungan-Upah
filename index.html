@@ -320,7 +320,9 @@ document.addEventListener('keydown',event=>{
 function initPayrollApp(){$('dateColorDate').value=weekKey();$('month').value=weekKey();$('periodEnd').value=weekDates()[6];$('month').addEventListener('change',()=>{$('periodEnd').value=datePlus($('month').value,6)});$('slipFrom').value=weekKey();$('slipTo').value=weekDates()[6];$('slipFrom').addEventListener('change',()=>{$('slipTo').value=datePlus($('slipFrom').value,6)});$('weekStart').value=(()=>{let d=new Date();d.setDate(d.getDate()-((d.getDay()+1)%7));return d.toISOString().slice(0,10)})();$('weekStart').addEventListener('change',()=>{renderWeek();$('materialDate').value=weekDates()[6]});load();if(data.employees.length===0)seedExampleData();$('reportFrom').value=weekKey();$('reportTo').value=weekDates()[6];render();}
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\\/script>');}</script>
 <script>
+if(!window.supabase){document.getElementById("loginError").textContent="Layanan login gagal dimuat. Periksa koneksi internet atau pemblokir CDN, lalu muat ulang halaman.";throw new Error("Supabase JavaScript SDK gagal dimuat dari CDN utama dan cadangan.");}
 const AUTH_SUPABASE_URL='https://rkvzeoqyehwhucihcvih.supabase.co';
 const AUTH_SUPABASE_KEY='sb_publishable_FTGaQDyetlvlapPPWlfJNw_DEvZ-6qj';
 // Sesi disimpan per-tab: tetap aktif saat halaman di-refresh, tetapi berakhir saat tab/browser ditutup.
