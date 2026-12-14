@@ -161,9 +161,17 @@ button:disabled{opacity:.6;cursor:not-allowed}
    <label class="field">Nominal (Rp)<input id="loanAmount" type="number" min="1" step="1"></label>
    <label class="field">Keterangan<input id="loanNote" placeholder="Catatan transaksi"></label>
   </div>
-  <button type="button" onclick="addLoanEntry()">Simpan Transaksi Kasbon</button>
+  <button type="button" onclick="addLoanEntry()">Simpan Transaksi Kasbon</button> <button type="button" class="gray" id="cancelLoanEdit" style="display:none" onclick="cancelLoanEdit()">Batal Edit</button>
   <h3>Saldo Kasbon Karyawan</h3><div class="table" id="loanBalances"></div>
-  <h3>Riwayat Kasbon</h3><div class="table" id="loanHistory"></div>
+  <h3>Riwayat Kasbon</h3>
+  <div class="grid loan-filters">
+   <label class="field">Cari karyawan<input id="loanFilterSearch" type="search" placeholder="Nama karyawan..."></label>
+   <label class="field">Jenis transaksi<select id="loanFilterType"><option value="">Semua jenis</option><option value="loan">Kasbon baru</option><option value="repayment">Pembayaran kasbon</option></select></label>
+   <label class="field">Dari tanggal<input id="loanFilterFrom" type="date"></label>
+   <label class="field">Sampai tanggal<input id="loanFilterTo" type="date"></label>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px"><button type="button" onclick="applyLoanFilters()">Terapkan Filter</button><button type="button" class="gray" onclick="resetLoanFilters()">Reset Filter</button></div>
+  <div class="table" id="loanHistory"></div>
  </div>
 </section>
 <p class="muted">Data tersimpan lokal dan akan disinkronkan ke Supabase setelah SQL setup dijalankan.</p>
@@ -381,9 +389,36 @@ document.addEventListener('keydown',event=>{
 });
 function loanBalance(id){return (data.loans||[]).filter(x=>x.employeeId===id).reduce((sum,x)=>sum+(x.type==='loan'?Number(x.amount||0):-Number(x.amount||0)),0)}
 function renderDashboard(){if(!$('dashboardCards'))return;let count=data.employees.length;let days=weekDates();let wages=data.employees.reduce((sum,e)=>{let d=days.reduce((a,date)=>{let v=weekAttendance(e.id,date);return a+(v==='1'||v==='0.5'?Number(v):0)},0);return sum+(e.type==='daily'?d*Number(e.rate):Number(e.rate)/4)},0);let balance=data.employees.reduce((sum,e)=>sum+loanBalance(e.id),0);let tx=allTransactions().filter(x=>x.date&&x.date>=days[0]&&x.date<=days[6]).length;let cards=[['Jumlah Karyawan',count+' orang'],['Estimasi Upah Minggu Ini',rupiah(wages)],['Sisa Kasbon',rupiah(balance)],['Transaksi Minggu Ini',tx+' transaksi']];$('dashboardCards').innerHTML=cards.map(x=>'<div class="metric"><span>'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join('');let recent=(data.loans||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,8);$('dashboardRecent').innerHTML=table(['Tanggal','Karyawan','Jenis','Nominal','Keterangan'],recent.map(x=>{let e=data.employees.find(y=>y.id===x.employeeId);return [safe(x.date||'-'),safe(e?.name||'-'),x.type==='loan'?'Kasbon':'Pelunasan',rupiah(x.amount),safe(x.note||'-')]}))}
-function renderLoanLedger(){if(!$('loanBalances'))return;let rows=data.employees.map(e=>{let tx=(data.loans||[]).filter(x=>x.employeeId===e.id);let lent=tx.filter(x=>x.type==='loan').reduce((a,x)=>a+Number(x.amount||0),0);let paid=tx.filter(x=>x.type==='repayment').reduce((a,x)=>a+Number(x.amount||0),0);return [safe(e.name),rupiah(lent),rupiah(paid),'<b>'+rupiah(lent-paid)+'</b>']});$('loanBalances').innerHTML=table(['Karyawan','Total Kasbon','Total Dibayar','Sisa'],rows);let history=(data.loans||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));$('loanHistory').innerHTML=table(['Tanggal','Karyawan','Jenis','Nominal','Keterangan','Aksi'],history.map(x=>{let e=data.employees.find(y=>y.id===x.employeeId);return [safe(x.date||'-'),safe(e?.name||'-'),x.type==='loan'?'Kasbon':'Pelunasan',rupiah(x.amount),safe(x.note||'-'),'<button class="red" onclick="deleteLoanEntry(\''+x.id+'\')">Hapus</button>']}))}
-function addLoanEntry(){let employeeId=$('loanEmployee').value,type=$('loanType').value,date=$('loanDate').value,amount=Number($('loanAmount').value),note=$('loanNote').value.trim();if(!employeeId||!date||!Number.isFinite(amount)||amount<=0){alert('Pilih karyawan, tanggal, dan nominal yang benar.');return}if(type==='repayment'&&amount>loanBalance(employeeId)){alert('Pelunasan melebihi sisa kasbon.');return}data.loans=data.loans||[];data.loans.push({id:'loan_'+Date.now(),employeeId,type,date,amount,note});$('loanAmount').value='';$('loanNote').value='';save();alert('Transaksi kasbon tersimpan.')}
-function deleteLoanEntry(id){if(!confirm('Hapus transaksi kasbon ini?'))return;data.loans=(data.loans||[]).filter(x=>x.id!==id);save()}
+let editingLoanId=null;
+function renderLoanLedger(){
+ if(!$('loanBalances'))return;
+ let rows=data.employees.map(e=>{let tx=(data.loans||[]).filter(x=>x.employeeId===e.id);let lent=tx.filter(x=>x.type==='loan').reduce((a,x)=>a+Number(x.amount||0),0);let paid=tx.filter(x=>x.type==='repayment').reduce((a,x)=>a+Number(x.amount||0),0);return [safe(e.name),rupiah(lent),rupiah(paid),'<b>'+rupiah(lent-paid)+'</b>']});
+ $('loanBalances').innerHTML=table(['Karyawan','Total Kasbon','Total Dibayar','Sisa'],rows);
+ let search=($('loanFilterSearch')?.value||'').trim().toLocaleLowerCase('id-ID'),type=$('loanFilterType')?.value||'',from=$('loanFilterFrom')?.value||'',to=$('loanFilterTo')?.value||'';
+ let history=(data.loans||[]).filter(x=>{let e=data.employees.find(y=>y.id===x.employeeId),name=(e?.name||'').toLocaleLowerCase('id-ID');return (!search||name.includes(search))&&(!type||x.type===type)&&(!from||x.date>=from)&&(!to||x.date<=to)}).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ $('loanHistory').innerHTML=table(['Tanggal','Karyawan','Jenis','Nominal','Keterangan','Aksi'],history.map(x=>{let e=data.employees.find(y=>y.id===x.employeeId);return [safe(x.date||'-'),safe(e?.name||'-'),x.type==='loan'?'Kasbon':'Pelunasan',rupiah(x.amount),safe(x.note||'-'),'<span class="actions"><button type="button" onclick="editLoanEntry(\''+x.id+'\')">Edit</button> <button type="button" class="red" onclick="deleteLoanEntry(\''+x.id+'\')">Hapus</button></span>']}))
+}
+function applyLoanFilters(){renderLoanLedger()}
+function resetLoanFilters(){['loanFilterSearch','loanFilterType','loanFilterFrom','loanFilterTo'].forEach(id=>{if($(id))$(id).value=''});renderLoanLedger()}
+function editLoanEntry(id){
+ let x=(data.loans||[]).find(v=>v.id===id);if(!x)return;
+ editingLoanId=id;$('loanEmployee').value=x.employeeId;$('loanType').value=x.type;$('loanDate').value=x.date||'';$('loanAmount').value=x.amount;$('loanNote').value=x.note||'';
+ let btn=document.querySelector('#loans button[onclick="addLoanEntry()"]');if(btn)btn.textContent='Simpan Perubahan Kasbon';
+ let cancel=$('cancelLoanEdit');if(cancel)cancel.style.display='inline-block';
+ $('loanEmployee').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function cancelLoanEdit(){editingLoanId=null;$('loanAmount').value='';$('loanNote').value='';let btn=document.querySelector('#loans button[onclick="addLoanEntry()"]');if(btn)btn.textContent='Simpan Transaksi Kasbon';let cancel=$('cancelLoanEdit');if(cancel)cancel.style.display='none'}
+function addLoanEntry(){
+ let employeeId=$('loanEmployee').value,type=$('loanType').value,date=$('loanDate').value,amount=Number($('loanAmount').value),note=$('loanNote').value.trim();
+ if(!employeeId||!date||!Number.isFinite(amount)||amount<=0){alert('Pilih karyawan, tanggal, dan nominal yang benar.');return}
+ let old=editingLoanId?(data.loans||[]).find(x=>x.id===editingLoanId):null;
+ let available=loanBalance(employeeId)+(old&&old.employeeId===employeeId&&old.type==='loan'?-Number(old.amount||0):old&&old.employeeId===employeeId&&old.type==='repayment'?Number(old.amount||0):0);
+ if(type==='repayment'&&amount>available){alert('Pelunasan melebihi sisa kasbon.');return}
+ data.loans=data.loans||[];
+ if(old){Object.assign(old,{employeeId,type,date,amount,note});cancelLoanEdit();save();alert('Perubahan transaksi kasbon tersimpan.')}
+ else{data.loans.push({id:'loan_'+Date.now(),employeeId,type,date,amount,note});$('loanAmount').value='';$('loanNote').value='';save();alert('Transaksi kasbon tersimpan.')}
+}
+function deleteLoanEntry(id){if(!confirm('Hapus transaksi kasbon ini?'))return;if(editingLoanId===id)cancelLoanEdit();data.loans=(data.loans||[]).filter(x=>x.id!==id);save()}
 function exportBackup(){let blob=new Blob([JSON.stringify({app:'Perhitungan Upah',version:2,exportedAt:new Date().toISOString(),data},null,2)],{type:'application/json'});let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='backup-perhitungan-upah-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}
 function importBackupFile(file){if(!file)return;let reader=new FileReader();reader.onload=()=>{try{let p=JSON.parse(reader.result);p=p.data||p;if(!Array.isArray(p.employees)||!Array.isArray(p.payroll)||!Array.isArray(p.attendance)||!p.weekInfo)throw new Error('Struktur backup tidak sesuai');if(!confirm('Backup akan mengganti data saat ini. Lanjutkan?'))return;data={employees:p.employees,payroll:p.payroll,attendance:p.attendance,weekInfo:p.weekInfo,dateColors:p.dateColors||{},loans:Array.isArray(p.loans)?p.loans:[]};persistData();render();alert('Backup berhasil dipulihkan')}catch(e){alert('File backup tidak valid: '+e.message)}};reader.onerror=()=>alert('File gagal dibaca');reader.readAsText(file)}
 function initPayrollApp(){$('dateColorDate').value=weekKey();$('loanDate').value=new Date().toISOString().slice(0,10);$('employeeSearch').addEventListener('input',()=>render());$('importBackupButton').addEventListener('click',()=>$('backupFile').click());$('backupFile').addEventListener('change',e=>{importBackupFile(e.target.files?.[0]);e.target.value=''});$('month').value=weekKey();$('periodEnd').value=weekDates()[6];$('month').addEventListener('change',()=>{$('periodEnd').value=datePlus($('month').value,6)});$('slipFrom').value=weekKey();$('slipTo').value=weekDates()[6];$('slipFrom').addEventListener('change',()=>{$('slipTo').value=datePlus($('slipFrom').value,6)});$('weekStart').value=(()=>{let d=new Date();d.setDate(d.getDate()-((d.getDay()+1)%7));return d.toISOString().slice(0,10)})();$('weekStart').addEventListener('change',()=>{renderWeek();$('materialDate').value=weekDates()[6]});load();if(data.employees.length===0)seedExampleData();$('reportFrom').value=weekKey();$('reportTo').value=weekDates()[6];render();}
