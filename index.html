@@ -148,7 +148,7 @@ button:disabled{opacity:.6;cursor:not-allowed}
 <p class="muted">Data tersimpan hanya di browser/perangkat ini. Website statis tidak menyinkronkan data ke perangkat lain.</p>
 </main>
 <script>
-const KEY='haje_wage_static_v1';let selectedDateColorDate='';let data={employees:[],payroll:[],attendance:[],weekInfo:{},dateColors:{}};
+const KEY='haje_wage_static_v1';let selectedDateColorDate='';let data={employees:[],payroll:[],attendance:[],weekInfo:{},dateColors:{},loans:[]};
 const $=id=>document.getElementById(id), rupiah=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
 function monthNow(){let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 function seedExampleData(){
@@ -172,7 +172,7 @@ function seedExampleData(){
  });
  localStorage.setItem(KEY,JSON.stringify(data));
 }
-function load(){try{let old=JSON.parse(localStorage.getItem(KEY)||'{}');data.employees=Array.isArray(old.employees)?old.employees:[];data.payroll=Array.isArray(old.payroll)?old.payroll:[];data.attendance=Array.isArray(old.attendance)?old.attendance:[];data.weekInfo=old.weekInfo&&typeof old.weekInfo==='object'?old.weekInfo:{};data.dateColors=old.dateColors&&typeof old.dateColors==='object'?old.dateColors:{}}catch(e){}}
+function load(){try{let old=JSON.parse(localStorage.getItem(KEY)||'{}');data.employees=Array.isArray(old.employees)?old.employees:[];data.payroll=Array.isArray(old.payroll)?old.payroll:[];data.attendance=Array.isArray(old.attendance)?old.attendance:[];data.weekInfo=old.weekInfo&&typeof old.weekInfo==='object'?old.weekInfo:{};data.dateColors=old.dateColors&&typeof old.dateColors==='object'?old.dateColors:{};data.loans=Array.isArray(old.loans)?old.loans:[]}catch(e){}}
 function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
 function safe(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function table(headers,rows){return '<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+headers.length+'">Belum ada data.</td></tr>')+'</tbody></table>'}
