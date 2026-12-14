@@ -27,6 +27,20 @@
   <button id="loginButton" type="submit">Masuk</button>
   <div id="loginError" class="auth-error" role="alert"></div>
  </form>
+ <p class="muted" style="text-align:center;margin:18px 0 0">Don't have an account? <a href="#" id="showSignup" style="color:#2457d6;font-weight:bold">Sign up here</a></p>
+ <div id="signupPanel" class="hidden" style="border-top:1px solid #e5eaf0;margin-top:18px;padding-top:16px">
+  <h3 style="margin:0 0 6px">Create an Account</h3>
+  <p class="muted">Register with your email address. Your access must be approved by the company administrator.</p>
+  <form id="signupForm">
+   <label class="field">Full name<input id="signupName" type="text" autocomplete="name" required placeholder="Your full name"></label>
+   <label class="field">Email address<input id="signupEmail" type="email" autocomplete="email" required placeholder="name@example.com"></label>
+   <label class="field">Password<input id="signupPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></label>
+   <label class="field">Confirm password<input id="signupConfirm" type="password" autocomplete="new-password" minlength="8" required placeholder="Re-enter your password"></label>
+   <button id="signupButton" type="submit">Create Account</button>
+   <div id="signupMessage" class="auth-error" role="status" style="margin-top:10px"></div>
+  </form>
+  <p class="muted" style="text-align:center"><a href="#" id="showLogin" style="color:#2457d6;font-weight:bold">Back to login</a></p>
+ </div>
 </section>
 <main id="appShell" class="wrap hidden">
 <section class="card">
@@ -283,6 +297,29 @@ $('loginForm').addEventListener('submit',async event=>{
 });
 async function signOutPayroll(){await authClient.auth.signOut();location.reload();}
 authClient.auth.getSession().then(({data,error})=>{if(error){showLoginError('Tidak dapat memeriksa sesi login. Muat ulang halaman.');return;}verifyPayrollSession(data.session);}).catch(()=>showLoginError('Koneksi ke layanan login gagal. Periksa internet lalu muat ulang.'));
-authClient.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&session)verifyPayrollSession(session);});
+$('showSignup').addEventListener('click',event=>{event.preventDefault();$('signupPanel').classList.remove('hidden');$('loginForm').classList.add('hidden');$('showSignup').classList.add('hidden');$('signupMessage').textContent='';});
+$('showLogin').addEventListener('click',event=>{event.preventDefault();$('signupPanel').classList.add('hidden');$('loginForm').classList.remove('hidden');$('showSignup').classList.remove('hidden');$('signupMessage').textContent='';});
+$('signupForm').addEventListener('submit',async event=>{
+ event.preventDefault();
+ const name=$('signupName').value.trim(),email=$('signupEmail').value.trim(),password=$('signupPassword').value,confirmPassword=$('signupConfirm').value,button=$('signupButton'),message=$('signupMessage');
+ message.textContent='';
+ if(password.length<8){message.textContent='Password must be at least 8 characters.';return;}
+ if(password!==confirmPassword){message.textContent='Passwords do not match.';return;}
+ button.disabled=true;button.textContent='Creating account...';
+ try{
+  const {data,error}=await authClient.auth.signUp({email,password,options:{data:{full_name:name,registration_pending:true}}});
+  if(error)throw error;
+  if(data.session)await authClient.auth.signOut();
+  message.textContent=data.user?.identities?.length===0?'An account with this email may already exist. Please try logging in or contact the administrator.':'Registration submitted. Check your email for a confirmation link if requested. Your account will be available after the company administrator grants access.';
+  $('signupForm').reset();
+ }catch(error){message.textContent=error.message||'Registration failed. Please try again.';}
+ finally{button.disabled=false;button.textContent='Create Account';}
+});
+authClient.auth.onAuthStateChange((event,session)=>{
+ if(event==='SIGNED_IN'&&session){
+  if(session.user?.user_metadata?.registration_pending){authClient.auth.signOut();}
+  else verifyPayrollSession(session);
+ }
+});
 </script>
 </body></html>
