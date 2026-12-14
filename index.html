@@ -322,13 +322,21 @@ const authClient=window.supabase.createClient(AUTH_SUPABASE_URL,AUTH_SUPABASE_KE
 });
 let payrollAuthReady=false;
 function showLoginError(message){$('loginError').textContent=message||''}
-function enterPayroll(profile){
+async function enterPayroll(profile){
  $('loginGate').classList.add('hidden');
  $('appShell').classList.remove('hidden');
  $('accountBar').classList.remove('hidden');
  $('accountName').textContent=profile?.full_name||'Admin';
  if(!payrollAuthReady){payrollAuthReady=true;initPayrollApp();}
- loadAccountRequests();
+ $('approvalMessage').textContent='Membersihkan riwayat persetujuan lama...';
+ const {data:cleanupData,error:cleanupError}=await authClient.functions.invoke('clear-account-history');
+ if(cleanupError){
+  $('approvalMessage').textContent='Riwayat belum dibersihkan: '+(cleanupError.message||'fungsi pembersihan belum tersedia atau gagal dijalankan.');
+ }else{
+  const count=Number(cleanupData?.deleted_count||0);
+  $('approvalMessage').textContent=count>0?count+' riwayat Approved/Rejected dihapus. Akun dan data payroll tetap aman.':'Tidak ada riwayat Approved/Rejected yang perlu dihapus.';
+ }
+ await loadAccountRequests();
 }
 async function verifyPayrollSession(session){
  $('loginGate').classList.toggle('hidden',!!session?.user);
@@ -348,17 +356,12 @@ async function verifyPayrollSession(session){
   enterPayroll(profile);
   return;
  }
- const {data:request,error:requestError}=await authClient.from('account_requests').select('status').eq('user_id',session.user.id).maybeSingle();
- if(requestError||request?.status!=='approved'){
+ // Status persetujuan yang sudah diproses boleh dihapus dari account_requests.
+ // Hak akses karyawan tetap ditentukan oleh profil yang telah dipasangkan Admin.
+ if(profile.role!=='employee'||!profile.employee_id){
   await authClient.auth.signOut();
   $('loginGate').classList.remove('hidden');
-  showLoginError(request?.status==='pending'?'Pendaftaran akun masih menunggu persetujuan Admin.':request?.status==='rejected'?'Pendaftaran akun ditolak. Hubungi Admin perusahaan.':'Akun belum disetujui. Hubungi Admin perusahaan.');
-  return;
- }
- if(!profile.employee_id){
-  await authClient.auth.signOut();
-  $('loginGate').classList.remove('hidden');
-  showLoginError('Akun sudah disetujui, tetapi belum dipasangkan dengan data karyawan. Hubungi Admin.');
+  showLoginError('Akun belum disetujui atau belum dipasangkan dengan data karyawan. Hubungi Admin perusahaan.');
   return;
  }
  showLoginError('');
