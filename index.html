@@ -163,6 +163,15 @@ function clearEmployeeForm(){ $('name').value='';$('job').value='';$('rate').val
 function cancelEmployeeEdit(){editingEmployeeId=null;clearEmployeeForm();$('employeeSaveBtn').textContent='Simpan Karyawan';$('employeeCancelBtn').style.display='none';}
 function editEmployee(id){let e=data.employees.find(x=>x.id===id);if(!e)return;editingEmployeeId=id;$('name').value=e.name;$('job').value=e.job||'';$('type').value=e.type||'daily';$('rate').value=e.rate;$('employeeSaveBtn').textContent='Simpan Perubahan';$('employeeCancelBtn').style.display='inline-block';$('name').focus();window.scrollTo({top:0,behavior:'smooth'});}
 function addEmployee(){let name=$('name').value.trim(),rate=Number($('rate').value);if(!name||!$('rate').value||rate<0){alert('Isi nama dan tarif upah dengan benar.');return}if(editingEmployeeId){let e=data.employees.find(x=>x.id===editingEmployeeId);if(!e)return;e.name=name;e.job=$('job').value.trim();e.type=$('type').value;e.rate=rate;cancelEmployeeEdit();save();alert('Data karyawan berhasil diperbarui.');return}data.employees.push({id:'e'+Date.now(),name,job:$('job').value.trim(),type:$('type').value,rate});clearEmployeeForm();save()}
+// Tekan Enter pada kolom data karyawan untuk mengonfirmasi penyimpanan.
+['name','job','rate'].forEach(id=>{
+ $(id).addEventListener('keydown',event=>{
+  if(event.key==='Enter'){
+   event.preventDefault();
+   addEmployee();
+  }
+ });
+});
 function removeEmployee(id){if(confirm('Hapus karyawan ini? Riwayat upahnya juga akan dihapus.')){data.employees=data.employees.filter(e=>e.id!==id);data.payroll=data.payroll.filter(p=>p.employeeId!==id);save()}}
 function savePay(){let e=data.employees.find(x=>x.id===$('person').value),from=$('month').value,to=$('periodEnd').value;if(!e||!from||!to||from>to){alert('Pilih karyawan dan rentang tanggal minggu yang benar.');return false}let p={employeeId:e.id,periodStart:from,periodEnd:to,month:from,days:Number($('days').value||0),overtime:Number($('overtime').value||0),meal:Number($('meal').value||0),extra:Number($('extra').value||0),deduction:Number($('deduction').value||0)};if([p.days,p.overtime,p.meal,p.extra,p.deduction].some(v=>v<0)){alert('Angka tidak boleh negatif.');return false}let i=data.payroll.findIndex(x=>x.employeeId===e.id&&x.periodStart===from&&x.periodEnd===to);if(i>=0)data.payroll[i]=p;else data.payroll.push(p);save();alert('Perhitungan upah mingguan tersimpan.');$('preview').classList.add('hidden');return true}
 function openTab(id){document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('active',x.id===id))}
