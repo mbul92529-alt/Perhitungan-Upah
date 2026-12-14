@@ -322,13 +322,32 @@ function initPayrollApp(){$('dateColorDate').value=weekKey();$('month').value=we
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
 <script>
-if(!window.supabase){document.getElementById("loginError").textContent="Layanan login gagal dimuat. Periksa koneksi internet, lalu muat ulang halaman.";throw new Error("Supabase JavaScript SDK gagal dimuat.");}
 const AUTH_SUPABASE_URL='https://rkvzeoqyehwhucihcvih.supabase.co';
 const AUTH_SUPABASE_KEY='sb_publishable_FTGaQDyetlvlapPPWlfJNw_DEvZ-6qj';
-// Sesi disimpan per-tab: tetap aktif saat halaman di-refresh, tetapi berakhir saat tab/browser ditutup.
-const authClient=window.supabase.createClient(AUTH_SUPABASE_URL,AUTH_SUPABASE_KEY,{
- auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.sessionStorage}
-});
+// Jangan hentikan seluruh JavaScript halaman jika CDN Supabase gagal. Tombol UI login tetap aktif.
+const authSdkReady=!!(window.supabase&&window.supabase.createClient);
+const authUnavailable=()=>new Error('Layanan login belum berhasil dimuat. Periksa koneksi internet, lalu muat ulang halaman.');
+let authClient;
+try{
+ authClient=authSdkReady?window.supabase.createClient(AUTH_SUPABASE_URL,AUTH_SUPABASE_KEY,{
+  auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.sessionStorage}
+ }):{
+  auth:{
+   signInWithPassword:async()=>({data:null,error:authUnavailable()}),
+   signUp:async()=>({data:null,error:authUnavailable()}),
+   getSession:async()=>({data:{session:null},error:authUnavailable()}),
+   getUser:async()=>({data:{user:null},error:authUnavailable()}),
+   signOut:async()=>({error:null}),
+   onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})
+  },
+  functions:{invoke:async()=>({data:null,error:authUnavailable()})},
+  from:()=>({select:()=>({eq:()=>({single:async()=>({data:null,error:authUnavailable()}),order:async()=>({data:[],error:authUnavailable()})})}),update:()=>({eq:async()=>({error:authUnavailable()})})})
+ };
+}catch(initError){
+ authClient=null;
+ document.getElementById('loginError').textContent='Gagal menyiapkan layanan login: '+(initError.message||'Kesalahan JavaScript.');
+}
+if(!authSdkReady)document.getElementById('loginError').textContent=authUnavailable().message;
 let payrollAuthReady=false;
 function showLoginError(message){$('loginError').textContent=message||''}
 async function enterPayroll(profile){
