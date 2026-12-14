@@ -46,6 +46,12 @@ button:disabled{opacity:.6;cursor:not-allowed}
   <p class="muted" style="text-align:center"><a href="#" id="showLogin" style="color:#2457d6;font-weight:bold">Back to login</a></p>
  </div>
 </section>
+
+<section id="employeeShell" class="auth-card hidden" style="max-width:760px;margin:28px auto">
+ <div class="report-title"><div><h2>Portal Slip Upah Karyawan</h2><p id="employeeWelcome" class="muted"></p></div><button class="gray" onclick="signOutPayroll()">Keluar</button></div>
+ <div id="employeePayrollList" class="table" tabindex="0" role="region" aria-label="Riwayat slip upah">Memuat data upah...</div>
+ <p class="muted">Data ditampilkan dari akun karyawan yang sedang login. Akses dibatasi oleh kebijakan RLS Supabase.</p>
+</section>
 <main id="appShell" class="wrap hidden">
 <section class="card" id="approvalCard">
  <div class="report-title"><div><h3 style="margin:0">Persetujuan Akun Karyawan</h3><p class="muted">Periksa pendaftaran baru sebelum memberikan persetujuan.</p></div><button class="gray" type="button" onclick="loadAccountRequests()">Muat Ulang</button></div>
@@ -325,49 +331,92 @@ function enterPayroll(profile){
  loadAccountRequests();
 }
 async function verifyPayrollSession(session){
- if(!session?.user){$('loginGate').classList.remove('hidden');$('appShell').classList.add('hidden');$('accountBar').classList.add('hidden');return;}
- const {data:profile,error}=await authClient.from('profiles').select('full_name,role').eq('id',session.user.id).single();
- if(error||!profile||profile.role!=='admin'){
-  const {data:request}=await authClient.from('account_requests').select('status').eq('user_id',session.user.id).maybeSingle();
-  const reason=request?.status==='pending'?'Pendaftaran akun masih menunggu persetujuan Admin.':request?.status==='rejected'?'Pendaftaran akun ditolak. Hubungi Admin perusahaan.':'Akun karyawan belum diaktifkan untuk melihat slip. Hubungi Admin perusahaan.';
+ $('loginGate').classList.toggle('hidden',!!session?.user);
+ $('appShell').classList.add('hidden');
+ $('employeeShell')?.classList.add('hidden');
+ $('accountBar').classList.add('hidden');
+ if(!session?.user)return;
+ const {data:profile,error}=await authClient.from('profiles').select('full_name,role,employee_id').eq('id',session.user.id).single();
+ if(error||!profile){
   await authClient.auth.signOut();
-  $('loginGate').classList.remove('hidden');$('appShell').classList.add('hidden');$('accountBar').classList.add('hidden');
-  showLoginError(reason);
+  showLoginError('Profil akun belum tersedia. Hubungi Admin perusahaan.');
+  $('loginGate').classList.remove('hidden');
+  return;
+ }
+ if(profile.role==='admin'){
+  showLoginError('');
+  enterPayroll(profile);
+  return;
+ }
+ const {data:request,error:requestError}=await authClient.from('account_requests').select('status').eq('user_id',session.user.id).maybeSingle();
+ if(requestError||request?.status!=='approved'){
+  await authClient.auth.signOut();
+  $('loginGate').classList.remove('hidden');
+  showLoginError(request?.status==='pending'?'Pendaftaran akun masih menunggu persetujuan Admin.':request?.status==='rejected'?'Pendaftaran akun ditolak. Hubungi Admin perusahaan.':'Akun belum disetujui. Hubungi Admin perusahaan.');
+  return;
+ }
+ if(!profile.employee_id){
+  await authClient.auth.signOut();
+  $('loginGate').classList.remove('hidden');
+  showLoginError('Akun sudah disetujui, tetapi belum dipasangkan dengan data karyawan. Hubungi Admin.');
   return;
  }
  showLoginError('');
- enterPayroll(profile);
+ await enterEmployeePortal(profile);
+}
+async function enterEmployeePortal(profile){
+ $('loginGate').classList.add('hidden');
+ $('appShell').classList.add('hidden');
+ $('employeeShell').classList.remove('hidden');
+ $('accountBar').classList.add('hidden');
+ $('employeeWelcome').textContent='Selamat datang, '+(profile.full_name||'Karyawan');
+ const host=$('employeePayrollList');
+ host.textContent='Memuat slip upah...';
+ const {data:employee,error:employeeError}=await authClient.from('employees').select('name,job').eq('id',profile.employee_id).single();
+ if(employeeError||!employee){host.textContent='Data karyawan tidak ditemukan. Hubungi Admin.';return;}
+ const {data:rows,error}=await authClient.from('payroll').select('period_start,period_end,days_worked,overtime,meal_allowance,additional_pay,deduction,base_pay,total_pay,created_at').eq('employee_id',profile.employee_id).order('period_start',{ascending:false});
+ if(error){host.textContent='Gagal memuat slip: '+error.message;return;}
+ const money=v=>'Rp '+Number(v||0).toLocaleString('id-ID');
+ if(!rows?.length){host.innerHTML='<p class="muted">Belum ada slip upah yang tersimpan di database. Hubungi Admin perusahaan.</p>';return;}
+ host.innerHTML='<h3>'+safe(employee.name)+' — '+safe(employee.job||'-')+'</h3><table><thead><tr><th>Periode</th><th>Hari Kerja</th><th>Upah Dasar</th><th>Lembur</th><th>Uang Makan</th><th>Tambahan</th><th>Potongan</th><th>Total</th></tr></thead><tbody>'+rows.map(p=>'<tr><td>'+safe(p.period_start)+' s.d. '+safe(p.period_end)+'</td><td>'+Number(p.days_worked||0)+'</td><td>'+money(p.base_pay)+'</td><td>'+money(p.overtime)+'</td><td>'+money(p.meal_allowance)+'</td><td>'+money(p.additional_pay)+'</td><td>'+money(p.deduction)+'</td><td><b>'+money(p.total_pay)+'</b></td></tr>').join('')+'</tbody></table>';
 }
 async function loadAccountRequests(){
  const host=$('accountRequestList');if(!host)return;
  host.textContent='Memuat...';
- const {data:rows,error}=await authClient.from('account_requests').select('user_id,email,full_name,requested_role,status,created_at').order('created_at',{ascending:false});
+ const [{data:rows,error},{data:employees,error:employeeError}]=await Promise.all([
+  authClient.from('account_requests').select('user_id,email,full_name,requested_role,status,created_at').order('created_at',{ascending:false}),
+  authClient.from('employees').select('id,name,job').order('name')
+ ]);
  if(error){host.textContent='Gagal memuat permintaan: '+error.message;return;}
+ if(employeeError){host.textContent='Gagal memuat data karyawan Supabase: '+employeeError.message;return;}
  if(!rows?.length){host.innerHTML='<p class="muted">Belum ada permintaan pendaftaran akun.</p>';return;}
+ const employeeOptions='<option value="">Pilih data karyawan</option>'+(employees||[]).map(e=>'<option value="'+safe(e.id)+'">'+safe(e.name)+' — '+safe(e.job||'Tanpa jabatan')+'</option>').join('');
  const body=rows.map(r=>{
   const actions=r.status==='pending'
-   ? '<span class="actions"><button type="button" data-review-user="'+safe(r.user_id)+'" data-review-status="approved">Setujui</button><button type="button" class="red" data-review-user="'+safe(r.user_id)+'" data-review-status="rejected">Tolak</button></span>'
+   ? '<select aria-label="Pasangkan ke data karyawan" data-employee-for="'+safe(r.user_id)+'">'+employeeOptions+'</select> <span class="actions"><button type="button" data-review-user="'+safe(r.user_id)+'" data-review-status="approved">Setujui &amp; Pasangkan</button><button type="button" class="red" data-review-user="'+safe(r.user_id)+'" data-review-status="rejected">Tolak</button></span>'
    : '<span class="muted">Sudah diproses</span>';
   return '<tr><td>'+safe(r.full_name||'-')+'</td><td>'+safe(r.email||'-')+'</td><td>'+safe(r.requested_role||'employee')+'</td><td>'+safe(r.status)+'</td><td>'+new Date(r.created_at).toLocaleString('id-ID')+'</td><td>'+actions+'</td></tr>';
  }).join('');
- host.innerHTML='<table><thead><tr><th>Nama</th><th>Email</th><th>Jenis</th><th>Status</th><th>Waktu Daftar</th><th>Aksi</th></tr></thead><tbody>'+body+'</tbody></table>';
- host.querySelectorAll('[data-review-user]').forEach(button=>button.addEventListener('click',()=>reviewAccount(button.dataset.reviewUser,button.dataset.reviewStatus)));
+ host.innerHTML='<table><thead><tr><th>Nama</th><th>Email</th><th>Jenis</th><th>Status</th><th>Waktu Daftar</th><th>Aksi / Pemetaan</th></tr></thead><tbody>'+body+'</tbody></table>';
+ host.querySelectorAll('[data-review-user]').forEach(button=>button.addEventListener('click',()=>{
+  const select=host.querySelector('[data-employee-for="'+button.dataset.reviewUser+'"]');
+  reviewAccount(button.dataset.reviewUser,button.dataset.reviewStatus,select?.value||'');
+ }));
 }
-async function reviewAccount(userId,status){
+async function reviewAccount(userId,status,employeeId=''){
  if(!['approved','rejected'].includes(status))return;
- const action=status==='approved'?'menyetujui':'menolak';
+ if(status==='approved'&&!employeeId){$('approvalMessage').textContent='Pilih data karyawan terlebih dahulu sebelum menyetujui akun.';return;}
+ const action=status==='approved'?'menyetujui dan memasangkan':'menolak';
  if(!confirm('Yakin '+action+' pendaftaran akun ini?'))return;
  $('approvalMessage').textContent='Memproses...';
- const {data:userProfile,error:profileError}=await authClient.from('profiles').select('id').eq('id',userId).maybeSingle();
- if(profileError){$('approvalMessage').textContent='Gagal memeriksa profil: '+profileError.message;return;}
- if(status==='approved'){
-  const {error}=await authClient.from('profiles').update({role:'employee'}).eq('id',userId);
-  if(error){$('approvalMessage').textContent='Gagal menetapkan role karyawan: '+error.message;return;}
- }
  const {data:authData}=await authClient.auth.getUser();
+ if(status==='approved'){
+  const {error:mapError}=await authClient.from('profiles').update({role:'employee',employee_id:employeeId}).eq('id',userId);
+  if(mapError){$('approvalMessage').textContent='Gagal memasangkan akun ke data karyawan: '+mapError.message;return;}
+ }
  const {error}=await authClient.from('account_requests').update({status,reviewed_at:new Date().toISOString(),reviewed_by:authData?.user?.id||null}).eq('user_id',userId);
  if(error){$('approvalMessage').textContent='Gagal memperbarui status permintaan: '+error.message;return;}
- $('approvalMessage').textContent='Pendaftaran berhasil '+(status==='approved'?'disetujui':'ditolak')+'. '+(status==='approved'?'Akses slip karyawan tetap menunggu pemetaan data karyawan.':'');
+ $('approvalMessage').textContent=status==='approved'?'Akun disetujui dan dipasangkan. Akses slip aktif jika data payroll karyawan sudah tersedia di Supabase.':'Pendaftaran berhasil ditolak.';
  await loadAccountRequests();
 }
 $('togglePassword').addEventListener('click',()=>{
