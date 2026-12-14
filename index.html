@@ -151,8 +151,21 @@ button:disabled{opacity:.6;cursor:not-allowed}
   <div id="slip" class="summary hidden"></div>
   <button class="gray no-print" onclick="printWeeklySlip()">Cetak / Simpan PDF</button>
  </div>
+ <div id="loans" class="pane">
+  <h3>Catat Kasbon / Pelunasan</h3>
+  <div class="grid">
+   <label class="field">Karyawan<select id="loanEmployee"></select></label>
+   <label class="field">Jenis transaksi<select id="loanType"><option value="loan">Kasbon baru</option><option value="repayment">Pembayaran kasbon</option></select></label>
+   <label class="field">Tanggal<input id="loanDate" type="date"></label>
+   <label class="field">Nominal (Rp)<input id="loanAmount" type="number" min="1" step="1"></label>
+   <label class="field">Keterangan<input id="loanNote" placeholder="Catatan transaksi"></label>
+  </div>
+  <button type="button" onclick="addLoanEntry()">Simpan Transaksi Kasbon</button>
+  <h3>Saldo Kasbon Karyawan</h3><div class="table" id="loanBalances"></div>
+  <h3>Riwayat Kasbon</h3><div class="table" id="loanHistory"></div>
+ </div>
 </section>
-<p class="muted">Data tersimpan hanya di browser/perangkat ini. Website statis tidak menyinkronkan data ke perangkat lain.</p>
+<p class="muted">Data tersimpan lokal dan akan disinkronkan ke Supabase setelah SQL setup dijalankan.</p>
 </main>
 <script>
 const KEY='haje_wage_static_v1';let selectedDateColorDate='';let data={employees:[],payroll:[],attendance:[],weekInfo:{},dateColors:{},loans:[]};
