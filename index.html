@@ -64,12 +64,19 @@ button:disabled{opacity:.6;cursor:not-allowed}
 </section>
 <section class="card">
  <div class="tabs">
-  <button class="active" data-tab="employees">Data Karyawan</button>
+  <button class="active" data-tab="dashboard">Dashboard</button>
+  <button data-tab="employees">Data Karyawan</button>
   <button data-tab="input">Input Upah</button>
   <button data-tab="weekly">Laporan Mingguan</button>
   <button data-tab="slips">Slip Upah</button>
+  <button data-tab="loans">Kasbon</button>
  </div>
- <div id="employees" class="pane active">
+ <div id="dashboard" class="pane active">
+  <div class="report-meta" id="dashboardCards"></div>
+  <div class="card" style="margin-top:14px"><h3>Status Penyimpanan</h3><span id="cloudSyncStatus" class="muted">Menunggu sinkronisasi database...</span><p class="muted">Backup lokal dan sinkronisasi cloud Supabase.</p><button type="button" class="gray" onclick="exportBackup()">Backup Data JSON</button> <button type="button" class="gray" id="importBackupButton">Pulihkan Backup</button><input id="backupFile" type="file" accept="application/json,.json" hidden></div>
+  <h3>Aktivitas Kasbon Terbaru</h3><div class="table" id="dashboardRecent"></div>
+ </div>
+ <div id="employees" class="pane">
   <div class="grid">
    <label class="field">Nama karyawan<input id="name" placeholder="Nama lengkap"></label>
    <label class="field">Jabatan<input id="job" placeholder="Jabatan"></label>
@@ -78,7 +85,7 @@ button:disabled{opacity:.6;cursor:not-allowed}
   </div>
   <button id="employeeSaveBtn" onclick="addEmployee()">Simpan Karyawan</button>
   <button id="employeeCancelBtn" class="gray" style="display:none" onclick="cancelEmployeeEdit()">Batal Edit</button>
-  <h3>Daftar Karyawan</h3><div class="table" tabindex="0" role="region" aria-label="Area tabel, gunakan tombol panah untuk menggulir" id="employeeList"></div>
+  <h3>Daftar Karyawan</h3><label class="field">Cari nama / jabatan<input id="employeeSearch" type="search" placeholder="Ketik nama atau jabatan..."></label><div class="table" tabindex="0" role="region" aria-label="Area tabel, gunakan tombol panah untuk menggulir" id="employeeList"></div>
  </div>
  <div id="input" class="pane">
   <div class="grid">
