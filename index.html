@@ -346,11 +346,12 @@ async function loadAccountRequests(){
  if(!rows?.length){host.innerHTML='<p class="muted">Belum ada permintaan pendaftaran akun.</p>';return;}
  const body=rows.map(r=>{
   const actions=r.status==='pending'
-   ? '<span class="actions"><button type="button" onclick="reviewAccount(\\''+r.user_id+'\\',\\'approved\\')">Setujui</button><button type="button" class="red" onclick="reviewAccount(\\''+r.user_id+'\\',\\'rejected\\')">Tolak</button></span>'
+   ? '<span class="actions"><button type="button" data-review-user="'+safe(r.user_id)+'" data-review-status="approved">Setujui</button><button type="button" class="red" data-review-user="'+safe(r.user_id)+'" data-review-status="rejected">Tolak</button></span>'
    : '<span class="muted">Sudah diproses</span>';
   return '<tr><td>'+safe(r.full_name||'-')+'</td><td>'+safe(r.email||'-')+'</td><td>'+safe(r.requested_role||'employee')+'</td><td>'+safe(r.status)+'</td><td>'+new Date(r.created_at).toLocaleString('id-ID')+'</td><td>'+actions+'</td></tr>';
  }).join('');
  host.innerHTML='<table><thead><tr><th>Nama</th><th>Email</th><th>Jenis</th><th>Status</th><th>Waktu Daftar</th><th>Aksi</th></tr></thead><tbody>'+body+'</tbody></table>';
+ host.querySelectorAll('[data-review-user]').forEach(button=>button.addEventListener('click',()=>reviewAccount(button.dataset.reviewUser,button.dataset.reviewStatus)));
 }
 async function reviewAccount(userId,status){
  if(!['approved','rejected'].includes(status))return;
@@ -407,10 +408,7 @@ $('signupForm').addEventListener('submit',async event=>{
  finally{button.disabled=false;button.textContent='Create Account';}
 });
 authClient.auth.onAuthStateChange((event,session)=>{
- if(event==='SIGNED_IN'&&session){
-  if(session.user?.user_metadata?.registration_pending){authClient.auth.signOut();}
-  else verifyPayrollSession(session);
- }
+ if(event==='SIGNED_IN'&&session)verifyPayrollSession(session);
 });
 </script>
 </body></html>
