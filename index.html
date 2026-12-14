@@ -14,7 +14,10 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .auth-card h2{margin:0 0 8px;color:#142b45}.auth-card p{color:#64748b;line-height:1.5}
 .auth-card input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:9px;margin:6px 0 14px;font:15px Arial}
 .auth-card button{width:100%;padding:13px}.auth-error{color:#b42318;font-size:13px;min-height:18px}.auth-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.password-wrap{position:relative;width:100%}.password-wrap input{width:100%;padding-right:54px!important}.password-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:36px!important;min-width:36px;height:36px;margin:0;padding:0!important;display:grid;place-items:center;background:transparent;color:#475569;border:0;border-radius:7px;z-index:2}.password-toggle svg{width:20px;height:20px;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.password-toggle:hover{background:#e7edf5}.password-toggle:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}</style></head>
+.password-wrap{position:relative;width:100%}.password-wrap input{width:100%;padding-right:54px!important}.password-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:36px!important;min-width:36px;height:36px;margin:0;padding:0!important;display:grid;place-items:center;background:transparent;color:#475569;border:0;border-radius:7px;z-index:2}.password-toggle svg{width:20px;height:20px;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.password-toggle:hover{background:#e7edf5}.password-toggle:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}/* Baris Total hari: biru terang */
+#weekGrid table tfoot th{background:#168BFF!important;background-color:#168BFF!important;color:#FFFFFF!important;font-weight:800!important;border:1px solid #0B63CE!important}
+#weekGrid table tfoot th:first-child{background:#0866D5!important;background-color:#0866D5!important;color:#FFFFFF!important}
+</style></head>
 <body>
 <header><div class="auth-top"><div><h1>PT HAJE SEKULA UTAMAINDO</h1><p>Sistem Perhitungan Upah Karyawan</p></div><div id="accountBar" class="hidden"><span id="accountName" style="margin-right:10px;font-size:13px"></span><button class="gray" onclick="signOutPayroll()">Keluar</button></div></div></header>
 <section id="loginGate" class="auth-card">
@@ -227,18 +230,6 @@ function exportWeeklyExcel(){
  let transactions=[['Tanggal','Yang Bayar','Dana','Material','Proyek','No. PO'],...tx.map(x=>[x.date||'',x.payer||'',money(x.dana),money(x.material),x.project||'',x.po||''])];
  let attendance=[['Tanggal',...data.employees.map(e=>e.name)],...dates.map(d=>[d,...data.employees.map(e=>{let v=weekAttendance(e.id,d);return v==='1'?'Hadir (1)':v==='0.5'?'Setengah hari (0,5)':v==='0'?'Tidak hadir (0)':v==='S'?'Sakit/Izin':'-'})])];
  let xml='<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="header"><Font ss:Bold="1"/><Interior ss:Color="#DCE6F1" ss:Pattern="Solid"/>
-/* Highlight baris Total hari dengan biru terang */
-#weekGrid table tfoot th{
-  background:#168BFF !important;
-  color:#FFFFFF !important;
-  font-weight:800 !important;
-  border-color:#0B63CE !important;
-  text-shadow:0 1px 1px rgba(0,0,0,.18);
-}
-#weekGrid table tfoot th:first-child{
-  background:#0866D5 !important;
-  color:#FFFFFF !important;
-}
 </Style></Styles>'+sheet('Rekap Upah',summary)+sheet('Dana Material',transactions)+sheet('Absensi',attendance)+'</Workbook>';
  let blob=new Blob([xml],{type:'application/vnd.ms-excel;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='Rekap_Upah_'+from+'_sd_'+to+'.xls';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
