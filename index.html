@@ -30,6 +30,9 @@ body.dark .card,body.dark .auth-card,body.dark .metric{background:#1b293b;color:
 body.dark .tabs button,body.dark button.gray{background:#33445b;color:#e5edf7}
 body.dark .tabs button.active{background:#2457d6;color:#fff}
 body.dark .field input,body.dark .field select,body.dark .auth-card input,body.dark .preferences select{background:#101b2a;color:#e5edf7;border-color:#465a73}
+/* Ikon kalender dibuat terang pada mode gelap */
+body.dark input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(1) brightness(1.8);opacity:1;cursor:pointer}
+body.dark input[type="date"]{color-scheme:dark}
 body.dark th{background:#26364b;color:#c4d0df}
 body.dark td{border-color:#34445a}
 body.dark .summary,body.dark .date-color-tools{background:#243348;border-color:#40536b;color:#e5edf7}
