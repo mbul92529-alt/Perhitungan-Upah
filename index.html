@@ -322,9 +322,16 @@ function initPayrollApp(){$('dateColorDate').value=weekKey();$('month').value=we
 const AUTH_SUPABASE_URL='https://rkvzeoqyehwhucihcvih.supabase.co';
 const AUTH_SUPABASE_KEY='sb_publishable_FTGaQDyetlvlapPPWlfJNw_DEvZ-6qj';
 // Sesi disimpan per-tab: tetap aktif saat halaman di-refresh, tetapi berakhir saat tab/browser ditutup.
-const authClient=window.supabase.createClient(AUTH_SUPABASE_URL,AUTH_SUPABASE_KEY,{
- auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.sessionStorage}
-});
+let authClient=null;
+try{
+ if(window.supabase&&typeof window.supabase.createClient==='function'){
+  authClient=window.supabase.createClient(AUTH_SUPABASE_URL,AUTH_SUPABASE_KEY,{
+   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.sessionStorage}
+  });
+ }else{
+  console.error('Supabase SDK belum berhasil dimuat.');
+ }
+}catch(initError){console.error('Gagal menginisialisasi Supabase:',initError);}
 let payrollAuthReady=false;
 function showLoginError(message){$('loginError').textContent=message||''}
 async function enterPayroll(profile){
@@ -455,6 +462,7 @@ $('togglePassword').addEventListener('click',()=>{
 $('loginForm').addEventListener('submit',async event=>{
  event.preventDefault();const button=$('loginButton');button.disabled=true;button.textContent='Memeriksa...';showLoginError('');
  try{
+  if(!authClient)throw new Error('Layanan login belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
   const {data,error}=await authClient.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});
   if(error)throw error;
   await verifyPayrollSession(data.session);
@@ -462,7 +470,11 @@ $('loginForm').addEventListener('submit',async event=>{
  finally{button.disabled=false;button.textContent='Masuk';}
 });
 async function signOutPayroll(){await authClient.auth.signOut();location.reload();}
-authClient.auth.getSession().then(({data,error})=>{if(error){showLoginError('Tidak dapat memeriksa sesi login. Muat ulang halaman.');return;}verifyPayrollSession(data.session);}).catch(()=>showLoginError('Koneksi ke layanan login gagal. Periksa internet lalu muat ulang.'));
+if(authClient){
+ authClient.auth.getSession().then(({data,error})=>{if(error){showLoginError('Tidak dapat memeriksa sesi login. Muat ulang halaman.');return;}verifyPayrollSession(data.session);}).catch(()=>showLoginError('Koneksi ke layanan login gagal. Periksa internet lalu muat ulang.'));
+}else{
+ showLoginError('Layanan login belum termuat. Tombol tetap aktif, tetapi login memerlukan koneksi ke layanan Supabase. Muat ulang halaman setelah koneksi tersedia.');
+}
 $('showSignup').addEventListener('click',event=>{event.preventDefault();$('signupPanel').classList.remove('hidden');$('loginForm').classList.add('hidden');$('showSignup').classList.add('hidden');$('signupMessage').textContent='';});
 $('showLogin').addEventListener('click',event=>{event.preventDefault();$('signupPanel').classList.add('hidden');$('loginForm').classList.remove('hidden');$('showSignup').classList.remove('hidden');$('signupMessage').textContent='';});
 let signupInProgress=false;
@@ -477,6 +489,7 @@ $('signupForm').addEventListener('submit',async event=>{
  signupInProgress=true;button.disabled=true;button.textContent='Creating account...';
  let timeoutId;
  try{
+  if(!authClient)throw new Error('Layanan pendaftaran belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
   const request=authClient.auth.signUp({email,password,options:{data:{full_name:name,registration_pending:true},emailRedirectTo:'https://mbul92529-alt.github.io/Perhitungan-Upah/'}});
   const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('Registration is taking too long. Check your connection and Supabase SMTP settings. Do not submit this email again until you check whether the account was created.')),25000);});
   const {data,error}=await Promise.race([request,timeout]);
@@ -496,8 +509,10 @@ $('signupForm').addEventListener('submit',async event=>{
   signupInProgress=false;button.disabled=false;button.textContent='Create Account';
  }
 });
-authClient.auth.onAuthStateChange((event,session)=>{
- if(event==='SIGNED_IN'&&session)verifyPayrollSession(session);
-});
+if(authClient){
+ authClient.auth.onAuthStateChange((event,session)=>{
+  if(event==='SIGNED_IN'&&session)verifyPayrollSession(session);
+ });
+}
 </script>
 </body></html>
