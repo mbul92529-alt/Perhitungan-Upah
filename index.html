@@ -540,11 +540,13 @@ function initPayrollApp(){['dashboardFrom','dashboardTo'].forEach(id=>$(id).addE
   "Register with your email address. Your access must be approved by the company administrator.":"Register with your email address. Your access must be approved by the company administrator."
  };
  const themeKey='payroll-theme',langKey='payroll-language';
+ const originalTexts=new WeakMap();
  function translateNode(node,lang){
-  const raw=node.nodeValue||'',trim=raw.trim();if(!trim)return;
-  const dict=translations[lang]||{};let value=dict[trim];
-  if(!value&&lang==='id')value=originalLanguage[trim]||trim;
-  if(value&&value!==trim)node.nodeValue=raw.replace(trim,value);
+  if(!originalTexts.has(node))originalTexts.set(node,node.nodeValue||'');
+  const raw=originalTexts.get(node),trim=raw.trim();if(!trim)return;
+  const dict=translations[lang]||{};let value=lang==='id'?trim:(dict[trim]||trim);
+  if(value!==trim)node.nodeValue=raw.replace(trim,value);
+  else node.nodeValue=raw;
  }
  function applyLanguage(lang){
   document.documentElement.lang=lang==='zh'?'zh-CN':lang;
