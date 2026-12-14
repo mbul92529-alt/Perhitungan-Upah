@@ -343,9 +343,17 @@ document.addEventListener('keydown',event=>{
   if(form){event.preventDefault();form.requestSubmit?.();}
   return;
  }
- // Jangan mengganggu pengetikan atau shortcut standar browser.
- if(typing||event.altKey&&!event.ctrlKey||!(event.ctrlKey&&event.shiftKey)||event.metaKey)return;
  const go=(tab)=>{const b=document.querySelector('.tabs [data-tab="'+tab+'"]');if(b){event.preventDefault();b.click();b.focus();}};
+ // Alt+angka untuk berpindah menu; tidak aktif saat sedang mengetik.
+ if(!typing&&event.altKey&&!event.ctrlKey&&!event.shiftKey&&!event.metaKey){const map={'1':'dashboard','2':'employees','3':'input','4':'weekly','5':'slips','6':'loans'};if(map[event.key]){go(map[event.key]);return;}}
+ if(!typing&&event.altKey&&event.shiftKey&&key==='p'){event.preventDefault();go('slips');printWeeklySlip();return;}
+ // Jangan mengganggu pengetikan atau shortcut standar browser.
+ if(typing||event.altKey||!(event.ctrlKey&&event.shiftKey)||event.metaKey)return;
+ if(key==='d'){go('dashboard');return;}
+ if(key==='k'){go('loans');return;}
+ if(key==='f'){event.preventDefault();go('employees');$('employeeSearch')?.focus();return;}
+ if(key==='b'){event.preventDefault();exportBackup();return;}
+ if(key==='o'){event.preventDefault();$('backupFile')?.click();return;}
  if(key==='h'){go('employees');return;}
  if(key==='i'){go('input');return;}
  if(key==='w'){go('weekly');return;}
@@ -356,8 +364,6 @@ document.addEventListener('keydown',event=>{
   return;
  }
  if(key==='e'&&typeof exportWeeklyExcel==='function'){event.preventDefault();exportWeeklyExcel();return;}
- if(key==='p'&&typeof printWeeklySlip==='function'){event.preventDefault();printWeeklySlip();return;}
- if(key==='r'&&typeof loadAccountRequests==='function'&&!document.getElementById('appShell')?.classList.contains('hidden')){event.preventDefault();loadAccountRequests();return;}
 });
 // Tombol panah menggulir area tabel setelah area tersebut difokuskan.
 document.addEventListener('keydown',event=>{
