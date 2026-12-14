@@ -468,7 +468,7 @@ $('signupForm').addEventListener('submit',async event=>{
  if(password!==confirmPassword){message.textContent='Passwords do not match.';return;}
  button.disabled=true;button.textContent='Creating account...';
  try{
-  const {data,error}=await authClient.auth.signUp({email,password,options:{data:{full_name:name,registration_pending:true}}});
+  const {data,error}=await authClient.auth.signUp({email,password,options:{data:{full_name:name,registration_pending:true},emailRedirectTo:'https://mbul92529-alt.github.io/Perhitungan-Upah/'}});
   if(error)throw error;
   if(data.session)await authClient.auth.signOut();
   message.textContent=data.user?.identities?.length===0?'An account with this email may already exist. Please try logging in or contact the administrator.':'Registration submitted. Check your email for a confirmation link if requested. Your account will be available after the company administrator grants access.';
