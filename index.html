@@ -393,8 +393,8 @@ async function loadAccountRequests(){
  const employeeOptions='<option value="">Pilih data karyawan</option>'+(employees||[]).map(e=>'<option value="'+safe(e.id)+'">'+safe(e.name)+' — '+safe(e.job||'Tanpa jabatan')+'</option>').join('');
  const body=rows.map(r=>{
   const actions=r.status==='pending'
-   ? '<select aria-label="Pasangkan ke data karyawan" data-employee-for="'+safe(r.user_id)+'">'+employeeOptions+'</select> <span class="actions"><button type="button" data-review-user="'+safe(r.user_id)+'" data-review-status="approved">Setujui &amp; Pasangkan</button><button type="button" class="red" data-review-user="'+safe(r.user_id)+'" data-review-status="rejected">Tolak</button></span>'
-   : '<span class="muted">Sudah diproses</span>';
+   ? '<select aria-label="Pasangkan ke data karyawan" data-employee-for="'+safe(r.user_id)+'">'+employeeOptions+'</select> <span class="actions"><button type="button" data-review-user="'+safe(r.user_id)+'" data-review-status="approved">Setujui &amp; Pasangkan</button><button type="button" class="red" data-review-user="'+safe(r.user_id)+'" data-review-status="rejected">Tolak</button><button type="button" class="red" data-delete-user="'+safe(r.user_id)+'" data-delete-email="'+safe(r.email||'')+'">Hapus Permanen</button></span>'
+   : '<span class="muted">Sudah diproses</span> <button type="button" class="red" data-delete-user="'+safe(r.user_id)+'" data-delete-email="'+safe(r.email||'')+'">Hapus Permanen</button>';
   return '<tr><td>'+safe(r.full_name||'-')+'</td><td>'+safe(r.email||'-')+'</td><td>'+safe(r.requested_role||'employee')+'</td><td>'+safe(r.status)+'</td><td>'+new Date(r.created_at).toLocaleString('id-ID')+'</td><td>'+actions+'</td></tr>';
  }).join('');
  host.innerHTML='<table><thead><tr><th>Nama</th><th>Email</th><th>Jenis</th><th>Status</th><th>Waktu Daftar</th><th>Aksi / Pemetaan</th></tr></thead><tbody>'+body+'</tbody></table>';
@@ -402,6 +402,23 @@ async function loadAccountRequests(){
   const select=host.querySelector('[data-employee-for="'+button.dataset.reviewUser+'"]');
   reviewAccount(button.dataset.reviewUser,button.dataset.reviewStatus,select?.value||'');
  }));
+ host.querySelectorAll('[data-delete-user]').forEach(button=>button.addEventListener('click',()=>{
+  deleteAccountPermanently(button.dataset.deleteUser,button.dataset.deleteEmail);
+ }));
+}
+async function deleteAccountPermanently(userId,email){
+ const label=email||userId;
+ if(!confirm('PERINGATAN: Hapus permanen akun '+label+' dari Supabase Auth? Akun tidak bisa login lagi. Data karyawan, absensi, dan slip upah tetap dipertahankan. Tindakan ini tidak dapat dibatalkan.'))return;
+ $('approvalMessage').textContent='Menghapus akun secara permanen...';
+ const {data,error}=await authClient.functions.invoke('delete-account',{body:{user_id:userId}});
+ if(error){
+  let detail=error.message||'Gagal menghapus akun.';
+  try{const body=await error.context?.json?.();if(body?.error)detail=body.error;}catch(_){}
+  $('approvalMessage').textContent='Penghapusan gagal: '+detail;
+  return;
+ }
+ $('approvalMessage').textContent='Akun '+label+' berhasil dihapus permanen. Data karyawan dan slip upah tetap dipertahankan.';
+ await loadAccountRequests();
 }
 async function reviewAccount(userId,status,employeeId=''){
  if(!['approved','rejected'].includes(status))return;
