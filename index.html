@@ -711,7 +711,67 @@ try{
 let payrollAuthReady=false,remoteSyncTimer=null,remoteSyncBusy=false;
 function setCloudStatus(t){const e=document.getElementById('cloudSyncStatus');if(e)e.textContent=t}
 function queueRemoteSync(){if(remoteSyncTimer)clearTimeout(remoteSyncTimer);remoteSyncTimer=setTimeout(syncWorkspaceToCloud,1200)}
-async function syncWorkspaceToCloud(){if(remoteSyncBusy||!authClient)return;remoteSyncBusy=true;try{const {data:s}=await authClient.auth.getSession();const user=s?.session?.user;if(!user)return;const {data:p,error:pe}=await authClient.from('profiles').select('role').eq('id',user.id).single();if(pe||p?.role!=='admin')return;setCloudStatus('Sinkronisasi ke Supabase...');const {error}=await authClient.from('payroll_workspace').upsert({user_id:user.id,payload:data,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error){setCloudStatus('Cloud belum aktif. Jalankan SQL setup.');console.warn('Cloud sync:',error.message)}else setCloudStatus('Tersinkron ke Supabase • '+new Date().toLocaleTimeString('id-ID'))}catch(e){setCloudStatus('Sinkronisasi tertunda');console.warn(e)}finally{remoteSyncBusy=false}}
+async function syncNormalizedPayrollTables(){
+ const result={mapped:0,unmapped:0,attendance:0,payroll:0,transactions:0,errors:[]};
+ const norm=v=>String(v||'').trim().toLocaleLowerCase('id-ID');
+ const {data:remoteEmployees,error:employeeError}=await authClient.from('employees').select('id,name,job,wage_type,wage_rate');
+ if(employeeError)throw new Error('Gagal membaca data karyawan Supabase: '+employeeError.message);
+ const byName=new Map();
+ (remoteEmployees||[]).forEach(e=>{const k=norm(e.name);if(!byName.has(k))byName.set(k,[]);byName.get(k).push(e)});
+ const employeeMap=new Map();
+ for(const e of data.employees){
+  const matches=byName.get(norm(e.name))||[];
+  if(matches.length===1){employeeMap.set(e.id,matches[0].id);result.mapped++;}
+  else result.unmapped++;
+ }
+ const {data:remoteAttendance,error:attendanceError}=await authClient.from('attendance').select('id,employee_id,work_date,status');
+ if(attendanceError)throw new Error('Gagal membaca absensi Supabase: '+attendanceError.message);
+ const attendanceRows=remoteAttendance||[];
+ for(const a of data.attendance){
+  const employeeId=employeeMap.get(a.employeeId);if(!employeeId)continue;
+  const matches=attendanceRows.filter(x=>x.employee_id===employeeId&&x.work_date===a.date);
+  const payload={employee_id:employeeId,work_date:a.date,status:String(a.status??'')};
+  let response;
+  if(matches.length){response=await authClient.from('attendance').update(payload).eq('id',matches[0].id);}
+  else{response=await authClient.from('attendance').insert(payload);}
+  if(response.error)result.errors.push('Absensi '+a.date+': '+response.error.message);else result.attendance++;
+ }
+ const {data:remotePayroll,error:payrollError}=await authClient.from('payroll').select('id,employee_id,period_start,period_end');
+ if(payrollError)throw new Error('Gagal membaca payroll Supabase: '+payrollError.message);
+ const payrollRows=remotePayroll||[];
+ for(const p of data.payroll){
+  const employeeId=employeeMap.get(p.employeeId);if(!employeeId)continue;
+  const from=p.periodStart||p.month,to=p.periodEnd||p.periodStart||p.month;if(!from||!to)continue;
+  const days=data.attendance.filter(a=>a.employeeId===p.employeeId&&a.date>=from&&a.date<=to&&(a.status==='1'||a.status==='0.5')).reduce((sum,a)=>sum+Number(a.status),0);
+  const employee=data.employees.find(e=>e.id===p.employeeId);
+  const workedDays=days||Number(p.days||0);
+  const base=employee?.type==='monthly'?monthlyProrated(employee.rate,from,to):workedDays*Number(employee?.rate||0);
+  const deduction=Number(p.deduction||0)+Number(p.loanDeduction||0);
+  const payload={employee_id:employeeId,period_start:from,period_end:to,days_worked:workedDays,overtime:Number(p.overtime||0),meal_allowance:Number(p.meal||0),additional_pay:Number(p.extra||0),deduction,base_pay:base,total_pay:base+Number(p.overtime||0)+Number(p.meal||0)+Number(p.extra||0)-deduction};
+  const matches=payrollRows.filter(x=>x.employee_id===employeeId&&x.period_start===from&&x.period_end===to);
+  let response;
+  if(matches.length){response=await authClient.from('payroll').update(payload).eq('id',matches[0].id);}
+  else{response=await authClient.from('payroll').insert(payload);}
+  if(response.error)result.errors.push('Payroll '+from+'–'+to+': '+response.error.message);else result.payroll++;
+ }
+ const {data:remoteTransactions,error:transactionError}=await authClient.from('transactions').select('id,employee_id,transaction_date,payer,dana,material,project,po_number');
+ if(transactionError)throw new Error('Gagal membaca transaksi Supabase: '+transactionError.message);
+ const transactionRows=remoteTransactions||[],usedTransactionIds=new Set();
+ const localTransactions=allTransactions();
+ for(const x of localTransactions){
+  const payerMatch=data.employees.filter(e=>norm(e.name)===norm(x.payer));
+  const employeeId=payerMatch.length===1?(employeeMap.get(payerMatch[0].id)||null):null;
+  const same=(r)=>r.transaction_date===(x.date||null)&&r.payer===(x.payer||null)&&Number(r.dana||0)===Number(x.dana||0)&&Number(r.material||0)===Number(x.material||0)&&r.project===(x.project||null)&&r.po_number===(x.po||null)&&!usedTransactionIds.has(r.id);
+  const match=transactionRows.find(same);
+  const payload={employee_id:employeeId,transaction_date:x.date,payer:x.payer||null,dana:Number(x.dana||0),material:Number(x.material||0),project:x.project||null,po_number:x.po||null};
+  let response;
+  if(match){usedTransactionIds.add(match.id);response=await authClient.from('transactions').update(payload).eq('id',match.id);}
+  else{response=await authClient.from('transactions').insert(payload);}
+  if(response.error)result.errors.push('Transaksi '+(x.date||'tanpa tanggal')+': '+response.error.message);else result.transactions++;
+ }
+ return result;
+}
+async function syncWorkspaceToCloud(){if(remoteSyncBusy||!authClient)return;remoteSyncBusy=true;try{const {data:s}=await authClient.auth.getSession();const user=s?.session?.user;if(!user)return;const {data:p,error:pe}=await authClient.from('profiles').select('role').eq('id',user.id).single();if(pe||p?.role!=='admin')return;setCloudStatus('Sinkronisasi data ke Supabase...');const {error}=await authClient.from('payroll_workspace').upsert({user_id:user.id,payload:data,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw new Error('Workspace: '+error.message);const synced=await syncNormalizedPayrollTables();const detail=synced.errors.length?' • '+synced.errors.length+' catatan gagal. ':' • ';setCloudStatus('Cloud tersinkron: '+synced.mapped+'/'+data.employees.length+' karyawan cocok, '+synced.attendance+' absensi, '+synced.payroll+' payroll, '+synced.transactions+' transaksi'+detail);if(synced.errors.length)console.warn('Sebagian data payroll belum tersinkron:',synced.errors);}catch(e){setCloudStatus('Sinkronisasi belum lengkap: '+(e.message||'periksa konfigurasi database'));console.warn('Cloud sync:',e)}finally{remoteSyncBusy=false}}
 async function loadRemoteWorkspace(){if(!authClient)return;try{const {data:s}=await authClient.auth.getSession();const user=s?.session?.user;if(!user)return;const {data:p,error:pe}=await authClient.from('profiles').select('role').eq('id',user.id).single();if(pe||p?.role!=='admin')return;const {data:r,error}=await authClient.from('payroll_workspace').select('payload,updated_at').eq('user_id',user.id).maybeSingle();if(error){setCloudStatus('Database cloud belum disiapkan. Jalankan SQL setup.');console.warn('Cloud load:',error.message);return}if(r?.payload){const v=r.payload;data={employees:Array.isArray(v.employees)?v.employees:[],payroll:Array.isArray(v.payroll)?v.payroll:[],attendance:Array.isArray(v.attendance)?v.attendance:[],weekInfo:v.weekInfo||{},dateColors:v.dateColors||{},loans:Array.isArray(v.loans)?v.loans:[]};localStorage.setItem(KEY,JSON.stringify(data));render();setCloudStatus('Data cloud dimuat • '+new Date(r.updated_at||Date.now()).toLocaleString('id-ID'))}else{await syncWorkspaceToCloud();setCloudStatus('Data lokal awal disimpan ke cloud.')}}catch(e){setCloudStatus('Data lokal tetap aman; cloud belum tersambung.');console.warn(e)}}
 function showLoginError(message){$('loginError').textContent=message||''}
 async function enterPayroll(profile){
