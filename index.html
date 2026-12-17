@@ -140,6 +140,31 @@ body.dark .wage-report th,body.dark .wage-report td{color:#172437}
 body.dark .wage-report thead th{background:#142b45!important;color:#fff!important}
 body.dark .wage-report tbody tr:hover td{filter:brightness(1.12)}
 
+
+@media print{
+ @page{size:A4 landscape;margin:7mm}
+ body.print-attendance{background:#fff!important;color:#111!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body.print-attendance *{visibility:hidden!important}
+ body.print-attendance #attendancePrintArea,body.print-attendance #attendancePrintArea *{visibility:visible!important}
+ body.print-attendance #attendancePrintArea{position:absolute!important;left:0!important;top:0!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important;color:#111!important}
+ body.print-attendance .attendance-print-heading{display:block!important;text-align:center;margin:0 0 5mm}
+ body.print-attendance .attendance-print-heading h2{font-size:14pt;margin:0 0 2mm;color:#111}
+ body.print-attendance .attendance-print-heading h3{font-size:11pt;margin:0 0 1mm;color:#111}
+ body.print-attendance .attendance-print-heading p{font-size:8pt;margin:0;color:#333}
+ body.print-attendance #attendancePrintArea .report-title{margin:0 0 2mm}
+ body.print-attendance #attendancePrintArea .report-title h3{font-size:10pt;margin:0!important;color:#111}
+ body.print-attendance #attendancePrintArea .report-title p{font-size:7pt;margin:1mm 0;color:#333}
+ body.print-attendance #weekGrid{overflow:visible!important;width:100%!important}
+ body.print-attendance #weekGrid table{width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:collapse!important;font-size:7pt!important}
+ body.print-attendance #weekGrid th,body.print-attendance #weekGrid td{padding:2.2mm 1mm!important;border:0.4pt solid #7b8794!important;text-align:center!important;white-space:normal!important}
+ body.print-attendance #weekGrid th:first-child,body.print-attendance #weekGrid td:first-child{width:13mm!important;text-align:left!important}
+ body.print-attendance #weekGrid select{appearance:none!important;-webkit-appearance:none!important;border:0!important;background:transparent!important;color:#111!important;font:7pt Arial,sans-serif!important;padding:0!important;min-width:0!important;width:100%!important;text-align:center!important}
+ body.print-attendance #weekGrid tfoot th{background:#168BFF!important;color:#fff!important;font-weight:bold!important}
+ body.print-attendance #weekGrid .sunday-cell{background:#fee2e2!important;color:#991b1b!important}
+ body.print-attendance #attendancePrintArea .attendance-print-legend{font-size:7pt!important;margin:2mm 0 0!important;color:#333!important}
+ body.print-attendance #attendancePrintArea{break-inside:avoid!important;page-break-inside:avoid!important}
+}
+.attendance-print-heading{display:none}
 </style></head>
 <body>
 <header><div class="auth-top"><div><h1>PT HAJE SEKULA UTAMAINDO</h1><p>Sistem Perhitungan Upah Karyawan</p></div><div class="preferences no-print"><button id="themeToggle" class="gray" type="button">Mode Gelap</button><label class="preference-label" for="languageSelect">Bahasa</label><select id="languageSelect" aria-label="Pilih bahasa"><option value="id">Indonesia</option><option value="en">English</option><option value="zh">中文</option></select></div><div id="accountBar" class="hidden"><span id="accountName" style="margin-right:10px;font-size:13px"></span><button class="gray" onclick="signOutPayroll()">Keluar</button></div></div></header>
@@ -249,7 +274,7 @@ body.dark .wage-report tbody tr:hover td{filter:brightness(1.12)}
    <h3 style="margin-top:22px">Rekap Dana / Material / Proyek Minggu Ini</h3>
    <div class="table" tabindex="0" role="region" aria-label="Area tabel, gunakan tombol panah untuk menggulir" id="materialPaymentList"></div>
   </div>
-  <div class="report-title"><div><h3 style="margin:0">Input Absensi Harian</h3><p class="muted">Isi absensi untuk minggu yang sedang dipilih.</p></div><button class="gray no-print" onclick="window.print()">Cetak Laporan</button></div>
+  <div id="attendancePrintArea"><div class="attendance-print-heading"><h2>PT HAJE SEKULA UTAMAINDO</h2><h3>BUKTI INPUT ABSENSI HARIAN</h3><p id="attendancePrintPeriod"></p></div><div class="report-title"><div><h3 style="margin:0">Input Absensi Harian</h3><p class="muted">Isi absensi untuk minggu yang sedang dipilih.</p></div><button class="gray no-print" onclick="printAttendanceReport()">Cetak Absensi</button></div>
   <div class="date-color-tools no-print"><label>Tanggal merah / hari libur<input id="dateColorDate" type="date"></label><label>Warna latar<input id="dateColorValue" type="color" value="#fecaca"></label><button type="button" onclick="applyDateColor()">Terapkan Warna</button><button type="button" class="gray" onclick="resetDateColor()">Kembalikan Warna</button><span class="muted">Warna diterapkan ke seluruh baris tanggal dan tersimpan di browser ini.</span></div><div class="attendance-grid" tabindex="0" role="region" aria-label="Tabel absensi, gunakan tombol panah untuk menggulir" id="weekGrid"></div>
   <h3>Rekap Upah Mingguan</h3><div class="table" tabindex="0" role="region" aria-label="Area tabel, gunakan tombol panah untuk menggulir" id="weekTotals"></div>
   <h3>Input Dana / Material / Proyek</h3>
@@ -265,7 +290,7 @@ body.dark .wage-report tbody tr:hover td{filter:brightness(1.12)}
    <button onclick="addWeeklyTransaction()">+ Simpan Transaksi</button>
    <p class="muted">Setiap transaksi yang disimpan otomatis masuk ke rekap mingguan dan ikut tercetak.</p>
   </div>
-  <p class="muted">Keterangan absensi: 1 = hadir, 0,5 = setengah hari, 0 = tidak hadir, S = sakit/izin, kosong = belum diisi.</p>
+  <p class="muted attendance-print-legend">Keterangan: 1 = hadir, 0,5 = setengah hari, 0 = tidak hadir, S = sakit/izin, tanda - atau kosong = belum diisi.</p></div>
  </div>
  <div id="slips" class="pane">
   <div class="grid">
@@ -352,6 +377,16 @@ function removeEmployee(id){if(confirm('Hapus karyawan ini? Riwayat upahnya juga
 function savePay(){let e=data.employees.find(x=>x.id===$('person').value),from=$('month').value,to=$('periodEnd').value;if(!e||!from||!to||from>to){alert('Pilih karyawan dan rentang tanggal minggu yang benar.');return false}let p={employeeId:e.id,periodStart:from,periodEnd:to,month:from,days:Number($('days').value||0),overtime:Number($('overtime').value||0),meal:Number($('meal').value||0),extra:Number($('extra').value||0),deduction:Number($('deduction').value||0),loanDeduction:Number($('loanDeduction').value||0)};if([p.days,p.overtime,p.meal,p.extra,p.deduction,p.loanDeduction].some(v=>v<0)){alert('Angka tidak boleh negatif.');return false}let i=data.payroll.findIndex(x=>x.employeeId===e.id&&x.periodStart===from&&x.periodEnd===to),old=i>=0?data.payroll[i]:null,available=loanBalanceAt(e.id,to)+Number(old?.loanDeduction||0);if(p.loanDeduction>available){alert('Pemotongan kasbon melebihi sisa kasbon karyawan pada periode ini.');return false}if(i>=0)data.payroll[i]=p;else data.payroll.push(p);save();alert('Perhitungan upah mingguan tersimpan.');$('preview').classList.add('hidden');return true}
 function openTab(id){document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('active',x.id===id))}
 function savePayAndShowSlip(){if(!savePay())return;$('slipPerson').value=$('person').value;$('slipFrom').value=$('month').value;$('slipTo').value=$('periodEnd').value;openTab('slips');showSlip()}
+function printAttendanceReport(){
+ const from=$('weekStart').value||'';
+ const to=from?datePlus(from,6):'';
+ $('attendancePrintPeriod').textContent=from&&to?'Periode: '+formatDate(from)+' sampai '+formatDate(to):'Periode absensi';
+ document.body.classList.add('print-attendance');
+ const cleanup=()=>{document.body.classList.remove('print-attendance');window.removeEventListener('afterprint',cleanup)};
+ window.addEventListener('afterprint',cleanup);
+ window.print();
+ setTimeout(cleanup,1500);
+}
 function printWeeklySlip(){if($('slip').classList.contains('hidden')){alert('Tampilkan slip terlebih dahulu.');return}window.print()}
 function datePlus(s,n){let d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
 function weekKey(){return $('weekStart').value||new Date().toISOString().slice(0,10)}
