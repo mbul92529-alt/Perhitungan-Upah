@@ -854,27 +854,28 @@ function printAttendanceReport(){
 }
 function printTotalWages(){
  renderMonthlyReport();
- runPrintMode('print-total-wages');
+ const report=$('fourWeekReport');
+ if(!report||!report.textContent.trim()){alert('Rekap total gaji belum tersedia. Periksa data karyawan dan rentang tanggal.');return}
+ const period=$('weekPeriodLabel')?.textContent||'';
+ const content='<h2>PT HAJE SEKULA UTAMAINDO</h2><h3>REKAP TOTAL GAJI KARYAWAN</h3><p>'+safe(period)+'</p>'+report.innerHTML;
+ openIsolatedPrint(content,'landscape');
 }
 function printWeeklyWages(){
  renderWeek();
- const from=$('weekStart').value||weekDates()[0],to=datePlus(from,6),dates=weekDates();
- const weekTx=allTransactions().filter(x=>x.date&&x.date>=dates[0]&&x.date<=dates[6]);
+ const from=$('weekStart').value||weekKey(),to=datePlus(from,6);
+ const dates=Array.from({length:7},(_,i)=>datePlus(from,i));
+ const weekTx=allTransactions().filter(x=>x.date&&x.date>=from&&x.date<=to);
+ if(!data.employees.length){alert('Belum ada data karyawan untuk dicetak.');return}
  const rows=data.employees.map((e,i)=>{
   const days=dates.reduce((sum,d)=>{const v=weekAttendance(e.id,d);return sum+(v==='1'||v==='0.5'?Number(v):0)},0);
-  const wage=e.type==='daily'?days*Number(e.rate):monthlyProrated(e.rate,dates[0],dates[6]);
-  const cost=employeeTransactionTotals(e,weekTx),total=wage+cost.dana+cost.material;
-  return {i:i+1,name:safe(e.name),days:days.toLocaleString('id-ID'),rate:rupiah(e.rate),wage,dana:cost.dana,material:cost.material,total};
+  const wage=e.type==='daily'?days*Number(e.rate):monthlyProrated(e.rate,from,to);
+  const cost=employeeTransactionTotals(e,weekTx);
+  return {i:i+1,name:safe(e.name),days,rate:rupiah(e.rate),wage,dana:cost.dana,material:cost.material,total:wage+cost.dana+cost.material};
  });
- const sumDays=rows.reduce((a,r)=>a+Number(r.days.replace(',','.')),0);
+ const sumDays=rows.reduce((a,r)=>a+r.days,0);
  const sumWages=rows.reduce((a,r)=>a+r.wage,0),sumDana=rows.reduce((a,r)=>a+r.dana,0),sumMaterial=rows.reduce((a,r)=>a+r.material,0),grand=sumWages+sumDana+sumMaterial;
- const area=document.createElement('div');area.id='weeklyPrintArea';
- area.innerHTML='<div id="weeklyPrintPeriod"><h2>PT HAJE SEKULA UTAMAINDO</h2><h3>REKAP TOTAL GAJI KARYAWAN</h3><p>Periode: '+from.split('-').reverse().join('/')+' sampai '+to.split('-').reverse().join('/')+'</p></div><table class="weekly-print-table"><thead><tr><th>NO</th><th>NAMA KARYAWAN</th><th>JUMLAH HARI</th><th>TARIF / NOMINAL UPAH</th><th>TOTAL GAJI</th><th>DANA</th><th>MATERIAL</th><th>TOTAL UPAH + BIAYA</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+r.i+'</td><td><b>'+r.name+'</b></td><td>'+r.days+'</td><td>'+r.rate+'</td><td>'+rupiah(r.wage)+'</td><td>'+rupiah(r.dana)+'</td><td>'+rupiah(r.material)+'</td><td><b>'+rupiah(r.total)+'</b></td></tr>').join('')+'</tbody><tfoot><tr><th colspan="2">TOTAL REKAP</th><th>'+sumDays.toLocaleString('id-ID')+'</th><th>-</th><th>'+rupiah(sumWages)+'</th><th>'+rupiah(sumDana)+'</th><th>'+rupiah(sumMaterial)+'</th><th>'+rupiah(grand)+'</th></tr></tfoot></table><div class="weekly-print-grand">TOTAL KESELURUHAN (UPAH + DANA + MATERIAL): <strong>'+rupiah(grand)+'</strong></div>';
- $('weekTotals').append(area);
- runPrintMode('print-weekly-wages');
- const cleanup=()=>area.remove();
- window.addEventListener('afterprint',cleanup,{once:true});
- setTimeout(cleanup,10000);
+ const html='<h2>PT HAJE SEKULA UTAMAINDO</h2><h3>REKAP TOTAL GAJI KARYAWAN — MINGGU INI</h3><p>Periode: '+from.split('-').reverse().join('/')+' sampai '+to.split('-').reverse().join('/')+'</p><table><thead><tr><th>NO</th><th>NAMA KARYAWAN</th><th>JUMLAH HARI</th><th>TARIF / NOMINAL UPAH</th><th>TOTAL GAJI</th><th>DANA</th><th>MATERIAL</th><th>TOTAL UPAH + BIAYA</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+r.i+'</td><td><b>'+r.name+'</b></td><td>'+r.days.toLocaleString('id-ID')+'</td><td>'+r.rate+'</td><td>'+rupiah(r.wage)+'</td><td>'+rupiah(r.dana)+'</td><td>'+rupiah(r.material)+'</td><td><b>'+rupiah(r.total)+'</b></td></tr>').join('')+'</tbody><tfoot><tr><th colspan="2">TOTAL REKAP</th><th>'+sumDays.toLocaleString('id-ID')+'</th><th>-</th><th>'+rupiah(sumWages)+'</th><th>'+rupiah(sumDana)+'</th><th>'+rupiah(sumMaterial)+'</th><th>'+rupiah(grand)+'</th></tr></tfoot></table><p class="grand-total">TOTAL KESELURUHAN (UPAH + DANA + MATERIAL): <b>'+rupiah(grand)+'</b></p>';
+ openIsolatedPrint(html,'landscape');
 }
 function printWeeklySlip(){
  const slip=$('slip');
@@ -883,13 +884,15 @@ function printWeeklySlip(){
 }
 function openIsolatedPrint(content,orientation='portrait'){
  document.getElementById('printOnlyHost')?.remove();
- const host=document.createElement('section');host.id='printOnlyHost';host.innerHTML=content;
- document.body.appendChild(host);
- document.body.classList.add('print-isolated');
+ document.getElementById('printOnlyStyle')?.remove();
+ const style=document.createElement('style');style.id='printOnlyStyle';
+ style.textContent='@page{size:A4 '+(orientation==='landscape'?'landscape':'portrait')+';margin:9mm}#printOnlyHost{display:none}@media print{body.print-isolated>*:not(#printOnlyHost){display:none!important}body.print-isolated #printOnlyHost{display:block!important;position:static!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important;color:#111!important;font:9pt Arial,sans-serif!important}body.print-isolated #printOnlyHost *{visibility:visible!important;color:#111!important;box-shadow:none!important;text-shadow:none!important}body.print-isolated #printOnlyHost h2,body.print-isolated #printOnlyHost h3{text-align:center!important;margin:0 0 3mm!important}body.print-isolated #printOnlyHost h2{font-size:15pt!important}body.print-isolated #printOnlyHost h3{font-size:11pt!important}body.print-isolated #printOnlyHost>p:first-of-type{text-align:center!important;margin:0 0 5mm!important}body.print-isolated #printOnlyHost table{display:table!important;width:100%!important;min-width:0!important;border-collapse:collapse!important;table-layout:fixed!important;font-size:8pt!important}body.print-isolated #printOnlyHost thead{display:table-header-group!important}body.print-isolated #printOnlyHost tbody{display:table-row-group!important}body.print-isolated #printOnlyHost tfoot{display:table-footer-group!important}body.print-isolated #printOnlyHost tr{display:table-row!important;break-inside:avoid!important}body.print-isolated #printOnlyHost th,body.print-isolated #printOnlyHost td{display:table-cell!important;border:.6pt solid #777!important;padding:2.2mm 1mm!important;background:#fff!important;color:#111!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important}body.print-isolated #printOnlyHost th{background:#e9edf2!important;font-weight:700!important}body.print-isolated #printOnlyHost .report-total,body.print-isolated #printOnlyHost .grand-total{display:flex!important;justify-content:space-between!important;margin:3mm 0!important;padding:3mm!important;border:1px solid #888!important;background:#f1f1f1!important;font-weight:700!important}body.print-isolated #printOnlyHost .grand-total{display:block!important;text-align:right!important;font-size:11pt!important}}';
+ document.head.appendChild(style);
+ const host=document.createElement('section');host.id='printOnlyHost';host.innerHTML=content;document.body.appendChild(host);document.body.classList.add('print-isolated');
  let cleaned=false;
- const cleanup=()=>{if(cleaned)return;cleaned=true;document.body.classList.remove('print-isolated');host.remove();window.removeEventListener('afterprint',cleanup)};
+ const cleanup=()=>{if(cleaned)return;cleaned=true;document.body.classList.remove('print-isolated');host.remove();style.remove();window.removeEventListener('afterprint',cleanup)};
  window.addEventListener('afterprint',cleanup,{once:true});
- setTimeout(()=>{window.print();setTimeout(cleanup,12000)},120);
+ setTimeout(()=>{window.print();setTimeout(cleanup,15000)},250);
 }
 function datePlus(s,n){let d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
 function weekKey(){return $('weekStart').value||new Date().toISOString().slice(0,10)}
