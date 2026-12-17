@@ -248,6 +248,93 @@ body.dark a{color:#b8d2f5!important}
 body.dark .password-toggle{background:transparent!important;color:#e2e8f0!important}
 body.dark .metric strong,body.dark .total{color:#fff!important}
 
+
+/* ===== Palet nyaman dilihat untuk MODE TERANG dan MODE GELAP ===== */
+/* Mode terang: putih lembut, abu hangat, aksen sage; hindari warna neon. */
+body:not(.dark){background:#f2f4f1!important;color:#29332f!important;color-scheme:light}
+body:not(.dark) header{background:#40564d!important;color:#f7f8f5!important}
+body:not(.dark) header p{color:#dce5df!important}
+body:not(.dark) .card,body:not(.dark) .auth-card,body:not(.dark) .metric,
+body:not(.dark) .table,body:not(.dark) .pane{background:#fbfcfa!important;color:#29332f!important;border-color:#dce3dd!important;box-shadow:0 2px 10px rgba(39,56,47,.045)!important}
+body:not(.dark) .tabs{background:#e9eee9!important;border-color:#dce3dd!important}
+body:not(.dark) .tabs button,body:not(.dark) button.gray{background:#e3e9e4!important;color:#3c4b43!important;border:1px solid #d4ddd6!important}
+body:not(.dark) button:not(.gray):not(.red),body:not(.dark) .tabs button.active{background:#607b6d!important;color:#fff!important;border-color:#607b6d!important}
+body:not(.dark) button.red{background:#a85e59!important;color:#fff!important}
+body:not(.dark) button:hover:not(:disabled){filter:brightness(.97)!important;box-shadow:0 2px 7px rgba(39,56,47,.10)!important}
+body:not(.dark) input:not([type="checkbox"]):not([type="radio"]),
+body:not(.dark) select,body:not(.dark) textarea{background:#fff!important;color:#29332f!important;border-color:#cbd5cd!important}
+body:not(.dark) input::placeholder,body:not(.dark) textarea::placeholder{color:#89958d!important}
+body:not(.dark) th{background:#e9eee9!important;color:#526159!important;border-color:#d8e0d9!important}
+body:not(.dark) td{background:#fbfcfa!important;color:#29332f!important;border-color:#e0e6e0!important}
+body:not(.dark) tbody tr:nth-child(even) td{background:#f4f7f3!important}
+body:not(.dark) tbody tr:hover td{background:#edf2ed!important}
+body:not(.dark) .summary,body:not(.dark) .date-color-tools,body:not(.dark) .report-total{background:#edf2ed!important;border-color:#d8e1d9!important;color:#35443b!important}
+body:not(.dark) .muted,body:not(.dark) .report-note,body:not(.dark) .metric span{color:#69766e!important}
+body:not(.dark) .total,body:not(.dark) .metric strong{color:#40564d!important}
+body:not(.dark) .attendance-grid .sunday-cell,
+body:not(.dark) .attendance-grid tr:has(.sunday-cell) td,
+body:not(.dark) #weekGrid tr:has(.sunday-cell) td{background:#f5e8e6!important;color:#8b514d!important}
+body:not(.dark) .attendance-grid td.sunday-cell select{background:#fbf1ef!important;color:#80504b!important;border-color:#dfc0bc!important}
+body:not(.dark) #weekGrid .attendance-cell:focus{background:#fff!important;color:#29332f!important;border-color:#789787!important;box-shadow:0 0 0 2px rgba(96,123,109,.13)!important}
+body:not(.dark) #weekGrid table tfoot th,body:not(.dark) #weekGrid table tfoot td{background:#dce8df!important;color:#354b3e!important;border-color:#cbd9ce!important}
+body:not(.dark) #weekGrid table tfoot th:first-child{background:#cbdccf!important;color:#354b3e!important}
+body:not(.dark) .wage-report th,body:not(.dark) .wage-report td{color:#354039!important;border-color:#cbd4cc!important}
+body:not(.dark) .wage-report thead tr:first-child th{background:#e7ece8!important;color:#354039!important}
+body:not(.dark) .wage-report thead tr:nth-child(2) th{background:#f0edda!important;color:#514d38!important}
+body:not(.dark) .wage-report td:nth-child(7),body:not(.dark) .wage-report th:nth-child(7){background:#e2ebe1!important}
+body:not(.dark) .wage-report tfoot th{background:#dce8df!important;color:#354039!important}
+
+/* Mode gelap: charcoal kehijauan dan aksen lembut, bukan putih/biru menyala. */
+body.dark{background:#171d1b!important;color:#e2e8e3!important;color-scheme:dark}
+body.dark header{background:#202a25!important;color:#e7eee9!important}
+body.dark header p{color:#b8c7bd!important}
+body.dark .card,body.dark .auth-card,body.dark .metric,body.dark .table,
+body.dark .summary,body.dark .date-color-tools,body.dark .report-total,
+body.dark .tabs,body.dark .preferences,body.dark .attendance-grid,
+body.dark #weekGrid,body.dark #weekTotals,body.dark #employeeShell,
+body.dark #appShell,body.dark .pane{background:#222b27!important;color:#e2e8e3!important;border-color:#3a4840!important;box-shadow:0 2px 10px rgba(0,0,0,.12)!important}
+body.dark .tabs{background:#1d2622!important}
+body.dark .tabs button,body.dark button.gray{background:#303d36!important;color:#dce5de!important;border:1px solid #46554b!important}
+body.dark button:not(.gray):not(.red),body.dark .tabs button.active{background:#526d5e!important;color:#f4f7f4!important;border-color:#617c6c!important}
+body.dark button.red{background:#754b48!important;color:#f7e9e7!important}
+body.dark button:hover:not(:disabled){filter:brightness(1.06)!important;box-shadow:0 2px 7px rgba(0,0,0,.16)!important}
+body.dark input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+body.dark select,body.dark textarea{background:#1b2420!important;color:#e6ece7!important;border-color:#46554b!important}
+body.dark input::placeholder,body.dark textarea::placeholder{color:#9eada2!important}
+body.dark input[type="date"]{color-scheme:dark!important}
+body.dark input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.82) sepia(.12) saturate(.45)!important;opacity:.85!important}
+body.dark table,body.dark thead,body.dark tbody,body.dark tfoot{background:#222b27!important;color:#e2e8e3!important}
+body.dark th{background:#303c35!important;color:#dce5de!important;border-color:#46544b!important}
+body.dark td{background:#222b27!important;color:#e2e8e3!important;border-color:#3a4840!important}
+body.dark tbody tr:nth-child(even) td{background:#27312c!important}
+body.dark tbody tr:hover td{background:#303c35!important}
+body.dark .summary,body.dark .date-color-tools,body.dark .report-total{background:#29352e!important;border-color:#46564b!important;color:#e2e8e3!important}
+body.dark .muted,body.dark .report-note,body.dark .metric span{color:#b5c2b8!important}
+body.dark .metric strong,body.dark .total{color:#e1ebe3!important}
+body.dark .attendance-grid .sunday-cell,
+body.dark .attendance-grid tr:has(.sunday-cell) td,
+body.dark #weekGrid tr:has(.sunday-cell) td{background:#392d2c!important;color:#e7c7c3!important}
+body.dark .attendance-grid td.sunday-cell select{background:#302624!important;color:#e8cbc7!important;border-color:#654b47!important}
+body.dark #weekGrid td,body.dark #weekGrid .attendance-cell{background:#222b27!important;color:#e2e8e3!important}
+body.dark #weekGrid .attendance-cell:hover{background:#303c35!important;border-color:#62766a!important}
+body.dark #weekGrid .attendance-cell:focus{background:#1b2420!important;color:#f0f4f0!important;border:2px solid #789786!important;box-shadow:0 0 0 2px rgba(120,151,134,.15)!important}
+body.dark #weekGrid td.sunday-cell .attendance-cell{background:transparent!important;color:#e7c7c3!important}
+body.dark #weekGrid table tfoot th,body.dark #weekGrid table tfoot td{background:#354b3e!important;color:#e4eee6!important;border-color:#4a6352!important}
+body.dark #weekGrid table tfoot th:first-child{background:#2d4235!important;color:#e4eee6!important}
+body.dark .wage-report,body.dark .wage-report tbody,body.dark .wage-report tr,
+body.dark .wage-report td,body.dark .wage-report th{background:#222b27!important;color:#e2e8e3!important;border-color:#46544b!important}
+body.dark .wage-report thead tr:first-child th{background:#303c35!important;color:#e2e8e3!important}
+body.dark .wage-report thead tr:nth-child(2) th{background:#484632!important;color:#eee9d4!important}
+body.dark .wage-report td:nth-child(7),body.dark .wage-report th:nth-child(7){background:#344338!important;color:#e2e8e3!important}
+body.dark .wage-report tfoot th{background:#354b3e!important;color:#e4eee6!important}
+body.dark .field,body.dark .field label,body.dark label,body.dark p,body.dark small,
+body.dark .muted,body.dark .report-note,body.dark h1,body.dark h2,body.dark h3,
+body.dark h4,body.dark h5,body.dark h6,body.dark strong,body.dark b,body.dark span{color:#e2e8e3!important}
+body.dark h1,body.dark h2,body.dark h3,body.dark h4,body.dark h5,body.dark h6{background:transparent!important;color:#e6ece7!important}
+body.dark a{color:#b9d0c0!important}
+body.dark .password-toggle{background:transparent!important;color:#cbd8ce!important}
+body.dark :focus-visible{outline:2px solid #89a895!important;outline-offset:2px}
+
 </style></head>
 <body>
 <header><div class="auth-top"><div><h1>PT HAJE SEKULA UTAMAINDO</h1><p>Sistem Perhitungan Upah Karyawan</p></div><div class="preferences no-print"><button id="themeToggle" class="gray" type="button">Mode Gelap</button><label class="preference-label" for="languageSelect">Bahasa</label><select id="languageSelect" aria-label="Pilih bahasa"><option value="id">Indonesia</option><option value="en">English</option><option value="zh">中文</option></select></div><div id="accountBar" class="hidden"><span id="accountName" style="margin-right:10px;font-size:13px"></span><button class="gray" onclick="signOutPayroll()">Keluar</button></div></div></header>
