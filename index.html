@@ -618,6 +618,27 @@ body.dark #weekGrid table tfoot th:first-child{
  body.print-isolated #printOnlyHost .print-legend{font-size:8pt!important;margin-top:4mm!important}
  body.print-isolated #printOnlyHost .total{font-size:12pt!important;font-weight:800!important}
 }
+
+/* FIX: warna latar tanggal harus mengalahkan warna bawaan, zebra, hover, dan Minggu. */
+#weekGrid tbody td[style*="--custom-date-color"]{
+ background:var(--custom-date-color)!important;
+ background-color:var(--custom-date-color)!important;
+}
+#weekGrid tbody td[style*="--custom-date-color"] .attendance-cell{
+ background:transparent!important;
+}
+body:not(.dark) #weekGrid tbody td[style*="--custom-date-color"]{
+ color:#171717!important;
+}
+body:not(.dark) #weekGrid tbody td[style*="--custom-date-color"] .attendance-cell{
+ color:#171717!important;
+}
+body.dark #weekGrid tbody td[style*="--custom-date-color"]{
+ color:#fff!important;
+}
+body.dark #weekGrid tbody td[style*="--custom-date-color"] .attendance-cell{
+ color:#fff!important;
+}
 </style></head>
 <body>
 <header><div class="auth-top"><div><h1>PT HAJE SEKULA UTAMAINDO</h1><p>Sistem Perhitungan Upah Karyawan</p></div><div class="preferences no-print"><button id="themeToggle" class="gray" type="button">Mode Gelap</button><label class="preference-label" for="languageSelect">Bahasa</label><select id="languageSelect" aria-label="Pilih bahasa"><option value="id">Indonesia</option><option value="en">English</option><option value="zh">中文</option></select></div><div id="accountBar" class="hidden"><span id="accountName" style="margin-right:10px;font-size:13px"></span><button class="gray" onclick="signOutPayroll()">Keluar</button></div></div></header>
