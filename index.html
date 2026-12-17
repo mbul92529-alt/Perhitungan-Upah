@@ -616,6 +616,28 @@ body.dark #weekGrid table tfoot th:first-child{
 }
 
 /* FIX: warna latar tanggal harus mengalahkan warna bawaan, zebra, hover, dan Minggu. */
+
+/* FINAL OVERRIDE: warna tabel absensi mingguan dikembalikan */
+body:not(.dark) #weekGrid table thead th{background:#e8e8e8!important;color:#222!important;border-color:#d2d2d2!important}
+body:not(.dark) #weekGrid table tbody tr:not(:has(.sunday-cell)):nth-child(odd) td{background:#fff!important;color:#171717!important}
+body:not(.dark) #weekGrid table tbody tr:not(:has(.sunday-cell)):nth-child(even) td{background:#f2f2f2!important;color:#171717!important}
+body:not(.dark) #weekGrid table tbody tr:has(.sunday-cell) td{background:#f2dede!important;color:#743c3c!important}
+body:not(.dark) #weekGrid table tbody td .attendance-cell{background:transparent!important;color:inherit!important}
+body:not(.dark) #weekGrid table tfoot th,body:not(.dark) #weekGrid table tfoot td{background:#168BFF!important;color:#fff!important;border-color:#0B63CE!important;font-weight:800!important}
+body:not(.dark) #weekGrid table tfoot th:first-child{background:#0866D5!important;color:#fff!important}
+body.dark #weekGrid table thead th{background:#203653!important;color:#fff!important;border-color:#304969!important}
+body.dark #weekGrid table tbody tr:not(:has(.sunday-cell)):nth-child(odd) td{background:#14243b!important;color:#fff!important}
+body.dark #weekGrid table tbody tr:not(:has(.sunday-cell)):nth-child(even) td{background:#182b45!important;color:#fff!important}
+body.dark #weekGrid table tbody tr:has(.sunday-cell) td{background:#513746!important;color:#fff!important}
+body.dark #weekGrid table tbody td .attendance-cell{background:transparent!important;color:inherit!important}
+body.dark #weekGrid table tfoot th,body.dark #weekGrid table tfoot td{background:#168BFF!important;color:#fff!important;border-color:#0B63CE!important;font-weight:800!important}
+body.dark #weekGrid table tfoot th:first-child{background:#0866D5!important;color:#fff!important}
+@media print{
+ body.print-attendance #weekGrid table tbody tr:not(:has(.sunday-cell)) td{background:#fff!important;color:#111!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body.print-attendance #weekGrid table tbody tr:has(.sunday-cell) td{background:#f2dede!important;color:#743c3c!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body.print-attendance #weekGrid table tfoot th,body.print-attendance #weekGrid table tfoot td{background:#168BFF!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
 </style></head>
 <body>
 <header><div class="auth-top"><div><h1>PT HAJE SEKULA UTAMAINDO</h1><p>Sistem Perhitungan Upah Karyawan</p></div><div class="preferences no-print"><button id="themeToggle" class="gray" type="button">Mode Gelap</button><label class="preference-label" for="languageSelect">Bahasa</label><select id="languageSelect" aria-label="Pilih bahasa"><option value="id">Indonesia</option><option value="en">English</option><option value="zh">中文</option></select></div><div id="accountBar" class="hidden"><span id="accountName" style="margin-right:10px;font-size:13px"></span><button class="gray" onclick="signOutPayroll()">Keluar</button></div></div></header>
