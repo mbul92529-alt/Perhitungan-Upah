@@ -177,6 +177,16 @@ body.dark .wage-report tbody tr:hover td{filter:brightness(1.12)}
 
 #weekGrid select:focus-visible{outline:3px solid #2563eb!important;outline-offset:2px!important;box-shadow:0 0 0 3px rgba(37,99,235,.18)!important;position:relative;z-index:1}
 #weekGrid select{cursor:pointer}
+
+/* Input absensi bergaya spreadsheet */
+#weekGrid .attendance-cell{display:block;width:100%;min-width:54px;height:38px;padding:7px 5px;border:1px solid transparent;border-radius:3px;background:transparent;color:inherit;text-align:center;font:600 14px Arial,sans-serif;font-variant-numeric:tabular-nums;outline:none}
+#weekGrid td{min-width:64px;padding:5px 4px;border:1px solid #e2e8f0}
+#weekGrid .attendance-cell:hover{background:#eff6ff;border-color:#93c5fd}
+#weekGrid .attendance-cell:focus{background:#fff!important;color:#172437!important;border:2px solid #2563eb!important;box-shadow:0 0 0 2px rgba(37,99,235,.13);position:relative;z-index:2}
+#weekGrid .attendance-cell::placeholder{color:#94a3b8}
+body.dark #weekGrid .attendance-cell{color:#fff}
+body.dark #weekGrid .attendance-cell:focus{background:#fff!important;color:#172437!important}
+#weekGrid td.sunday-cell .attendance-cell{background:#fff1f2;color:#991b1b}
 </style></head>
 <body>
 <header><div class="auth-top"><div><h1>PT HAJE SEKULA UTAMAINDO</h1><p>Sistem Perhitungan Upah Karyawan</p></div><div class="preferences no-print"><button id="themeToggle" class="gray" type="button">Mode Gelap</button><label class="preference-label" for="languageSelect">Bahasa</label><select id="languageSelect" aria-label="Pilih bahasa"><option value="id">Indonesia</option><option value="en">English</option><option value="zh">中文</option></select></div><div id="accountBar" class="hidden"><span id="accountName" style="margin-right:10px;font-size:13px"></span><button class="gray" onclick="signOutPayroll()">Keluar</button></div></div></header>
@@ -405,27 +415,43 @@ function weekKey(){return $('weekStart').value||new Date().toISOString().slice(0
 function weekDates(){return Array.from({length:7},(_,i)=>datePlus(weekKey(),i))}
 function weekAttendance(employeeId,date){return data.attendance.find(a=>a.employeeId===employeeId&&a.date===date)?.status??''}
 function setWeekAttendance(employeeId,date,value){
- let cell=document.querySelector('#weekGrid select[aria-label="'+CSS.escape('Absensi '+(data.employees.find(e=>e.id===employeeId)?.name||'')+' '+date)+'"]');
+ let cell=document.querySelector('#weekGrid .attendance-cell[data-employee="'+CSS.escape(employeeId)+'"][data-date="'+CSS.escape(date)+'"]');
  let row=cell?.closest('tr'),rowIndex=row?[...row.parentElement.children].indexOf(row):-1,colIndex=cell?[...cell.parentElement.parentElement.children].indexOf(cell.parentElement):-1;
  let a=data.attendance.find(x=>x.employeeId===employeeId&&x.date===date);
  if(a)a.status=value;else if(value!=='')data.attendance.push({employeeId,date,status:value});
  if(a&&value==='')data.attendance=data.attendance.filter(x=>!(x.employeeId===employeeId&&x.date===date));
  persistData();renderWeek();
- if(rowIndex>=0&&colIndex>=0)requestAnimationFrame(()=>document.querySelectorAll('#weekGrid tbody tr')[rowIndex]?.querySelectorAll('select')[colIndex]?.focus());
+ if(rowIndex>=0&&colIndex>=0)requestAnimationFrame(()=>document.querySelectorAll('#weekGrid tbody tr')[rowIndex]?.querySelectorAll('.attendance-cell')[colIndex]?.focus());
 }
-
-// Navigasi keyboard pada tabel absensi: panah, Enter, dan Shift+Enter.
-document.addEventListener('keydown',event=>{
- const current=event.target.closest?.('#weekGrid tbody select');
- if(!current)return;
- const selects=[...document.querySelectorAll('#weekGrid tbody select')];
- const index=selects.indexOf(current);if(index<0)return;
+function commitAttendanceCell(input){
+ let value=String(input.value||'').trim().replace(',','.');
+ if(value==='-')value='';
+ if(!['','1','0.5','0','S','s'].includes(value)){
+  alert('Input tidak sesuai. Gunakan 1, 0,5, 0, atau S. Data sebelumnya dipertahankan.');
+  input.value=weekAttendance(input.dataset.employee,input.dataset.date);input.focus();return false;
+ }
+ if(value==='s')value='S';
+ input.value=value;
+ setWeekAttendance(input.dataset.employee,input.dataset.date,value);
+ return true;
+}
+function attendanceCellKeydown(event,input){
+ const cells=[...document.querySelectorAll('#weekGrid tbody .attendance-cell')];
+ const index=cells.indexOf(input);if(index<0)return;
  let target=-1;
- if(event.key==='ArrowRight')target=index+1;
- else if(event.key==='ArrowLeft')target=index-1;
+ if(event.key==='ArrowRight'&&input.selectionStart===input.value.length)target=index+1;
+ else if(event.key==='ArrowLeft'&&input.selectionStart===0)target=index-1;
  else if(event.key==='ArrowDown'||(event.key==='Enter'&&!event.shiftKey))target=index+data.employees.length;
  else if(event.key==='ArrowUp'||(event.key==='Enter'&&event.shiftKey))target=index-data.employees.length;
- if(target>=0&&target<selects.length){event.preventDefault();selects[target].focus();}
+ if(target>=0&&target<cells.length){event.preventDefault();if(commitAttendanceCell(input))requestAnimationFrame(()=>document.querySelectorAll('#weekGrid tbody .attendance-cell')[target]?.focus());}
+}
+document.addEventListener('keydown',event=>{
+ const input=event.target.closest?.('#weekGrid tbody .attendance-cell');
+ if(!input)return;
+ if(event.key==='Tab'){
+  const cells=[...document.querySelectorAll('#weekGrid tbody .attendance-cell')],i=cells.indexOf(input);
+  if(i>=0&&((!event.shiftKey&&i===cells.length-1)||(event.shiftKey&&i===0)))return;
+ }
 });
 function shiftWeek(delta){let d=new Date(weekKey()+'T12:00:00');d.setDate(d.getDate()+delta);$('weekStart').value=d.toISOString().slice(0,10);renderWeek()}
 function reportRange(){let from=$('reportFrom')?.value||weekKey(),to=$('reportTo')?.value||weekDates()[6];return {from,to}}
@@ -485,7 +511,7 @@ function selectDateColorRow(date){selectedDateColorDate=date;$('dateColorDate').
 function openEmployeeWeeklySlip(employeeId){const e=data.employees.find(x=>x.id===employeeId);if(!e){alert('Data karyawan tidak ditemukan.');return;}const dates=weekDates();$('slipPerson').value=employeeId;$('slipFrom').value=dates[0];$('slipTo').value=dates[6];openTab('slips');showSlip();}
 function applyDateColor(){let date=$('dateColorDate').value,color=$('dateColorValue').value;if(!date){alert('Pilih tanggal yang ingin diberi warna.');return}data.dateColors=data.dateColors||{};data.dateColors[date]=color;persistData();renderWeek();alert('Warna tanggal '+date+' berhasil disimpan.')}
 function resetDateColor(){let date=$('dateColorDate').value;if(!date){alert('Pilih tanggal yang ingin dihapus warnanya.');return}if(data.dateColors&&data.dateColors[date]){delete data.dateColors[date];persistData();renderWeek();alert('Warna khusus tanggal '+date+' dikembalikan ke warna bawaan.')}else alert('Tanggal tersebut belum memiliki warna khusus.')}
-function renderWeek(){if(!$('weekGrid'))return;renderMonthlyReport();let dates=weekDates(),days=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];let head='<tr><th>Tanggal</th>'+data.employees.map(e=>'<th>'+safe(e.name)+'</th>').join('')+'</tr>';let rows=dates.map((d,i)=>{let isSunday=new Date(d+'T12:00:00').getDay()===0;let sundayClass=isSunday?' class="sunday-cell"':'';let customColor=data.dateColors?.[d]||'';let colorStyle=customColor?' style="background-color:'+safe(customColor)+'!important;color:#172437!important"':'';return '<tr data-date="'+d+'" class="date-color-row'+(selectedDateColorDate===d?' selected-color-row':'')+'"><td'+sundayClass+colorStyle+'><b>'+days[new Date(d+'T12:00:00').getDay()]+'</b><br>'+d+'</td>'+data.employees.map(e=>'<td'+sundayClass+colorStyle+'><select aria-label="Absensi '+safe(e.name)+' '+d+'" onchange="setWeekAttendance(\''+e.id+'\',\''+d+'\',this.value)"><option value="" '+(weekAttendance(e.id,d)===''?'selected':'')+'>-</option><option value="1" '+(weekAttendance(e.id,d)==='1'?'selected':'')+'>1</option><option value="0.5" '+(weekAttendance(e.id,d)==='0.5'?'selected':'')+'>0,5</option><option value="0" '+(weekAttendance(e.id,d)==='0'?'selected':'')+'>0</option><option value="S" '+(weekAttendance(e.id,d)==='S'?'selected':'')+'>S</option></select></td>').join('')+'</tr>'}).join('');$('weekGrid').innerHTML='<table><thead>'+head+'</thead><tbody>'+(data.employees.length?rows:'<tr><td>Tambahkan karyawan terlebih dahulu.</td></tr>')+'</tbody><tfoot><tr><th>Total hari</th>'+data.employees.map(e=>'<th>'+weekDates().reduce((s,d)=>{let v=weekAttendance(e.id,d);return s+(v==='1'||v==='0.5'?Number(v):0)},0).toLocaleString('id-ID')+'</th>').join('')+'</tr></tfoot></table>';let weekTx=allTransactions().filter(x=>x.date&&x.date>=dates[0]&&x.date<=dates[6]);let totals=data.employees.map(e=>{let days=dates.reduce((s,d)=>{let v=weekAttendance(e.id,d);return s+(v==='1'||v==='0.5'?Number(v):0)},0);let wage=e.type==='daily'?days*Number(e.rate):monthlyProrated(e.rate,dates[0],dates[6]);let cost=employeeTransactionTotals(e,weekTx);let calculation=e.type==='daily'?rupiah(e.rate)+' × '+days.toLocaleString('id-ID')+' hari':rupiah(e.rate)+' ÷ 4 minggu';return [safe(e.name),days.toLocaleString('id-ID'),calculation,rupiah(wage),rupiah(cost.dana),rupiah(cost.material),rupiah(wage+cost.dana+cost.material),'<button type="button" onclick="openEmployeeWeeklySlip(\''+e.id+'\')">Lihat Slip</button>']});let weekDana=weekTx.reduce((s,x)=>s+Number(x.dana||0),0),weekMaterial=weekTx.reduce((s,x)=>s+Number(x.material||0),0),weekWages=data.employees.reduce((s,e)=>{let d=dates.reduce((a,x)=>{let v=weekAttendance(e.id,x);return a+(v==='1'||v==='0.5'?Number(v):0)},0);return s+(e.type==='daily'?d*Number(e.rate):monthlyProrated(e.rate,dates[0],dates[6]))},0);$('weekTotals').innerHTML='<table class="week-total-table"><thead><tr><th>Nama</th><th>Hari</th><th>Tarif × Hari</th><th>Total Gaji</th><th>Dana</th><th>Material</th><th>Total + Biaya</th><th>Aksi</th></tr></thead><tbody>'+(totals.length?totals.map(row=>'<tr>'+row.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="8">Belum ada data karyawan.</td></tr>')+'</tbody></table><div class="report-total" style="justify-content:space-between;margin-top:10px"><span>TOTAL SEMUA GAJI KARYAWAN MINGGU INI</span><strong>'+rupiah(weekWages)+'</strong></div>';let info=data.weekInfo[weekKey()]||{};$('materialDate').value=weekDates()[6];renderMaterialPayments();renderMonthlyReport()}
+function renderWeek(){if(!$('weekGrid'))return;renderMonthlyReport();let dates=weekDates(),days=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];let head='<tr><th>Tanggal</th>'+data.employees.map(e=>'<th>'+safe(e.name)+'</th>').join('')+'</tr>';let rows=dates.map((d,i)=>{let isSunday=new Date(d+'T12:00:00').getDay()===0;let sundayClass=isSunday?' class="sunday-cell"':'';let customColor=data.dateColors?.[d]||'';let colorStyle=customColor?' style="background-color:'+safe(customColor)+'!important;color:#172437!important"':'';return '<tr data-date="'+d+'" class="date-color-row'+(selectedDateColorDate===d?' selected-color-row':'')+'"><td'+sundayClass+colorStyle+'><b>'+days[new Date(d+'T12:00:00').getDay()]+'</b><br>'+d+'</td>'+data.employees.map(e=>{let v=weekAttendance(e.id,d);return '<td'+sundayClass+colorStyle+'><input class="attendance-cell" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Absensi '+safe(e.name)+' '+d+'" title="Isi: 1 = hadir penuh, 0,5 = setengah hari, 0 = tidak hadir, S = sakit. Kosongkan jika belum diisi." data-employee="'+e.id+'" data-date="'+d+'" value="'+safe(v)+'" placeholder="-" onchange="commitAttendanceCell(this)" onkeydown="attendanceCellKeydown(event,this)" onfocus="this.select()"></td>'}).join('')+'</tr>'}).join('');$('weekGrid').innerHTML='<table><thead>'+head+'</thead><tbody>'+(data.employees.length?rows:'<tr><td>Tambahkan karyawan terlebih dahulu.</td></tr>')+'</tbody><tfoot><tr><th>Total hari</th>'+data.employees.map(e=>'<th>'+weekDates().reduce((s,d)=>{let v=weekAttendance(e.id,d);return s+(v==='1'||v==='0.5'?Number(v):0)},0).toLocaleString('id-ID')+'</th>').join('')+'</tr></tfoot></table>';let weekTx=allTransactions().filter(x=>x.date&&x.date>=dates[0]&&x.date<=dates[6]);let totals=data.employees.map(e=>{let days=dates.reduce((s,d)=>{let v=weekAttendance(e.id,d);return s+(v==='1'||v==='0.5'?Number(v):0)},0);let wage=e.type==='daily'?days*Number(e.rate):monthlyProrated(e.rate,dates[0],dates[6]);let cost=employeeTransactionTotals(e,weekTx);let calculation=e.type==='daily'?rupiah(e.rate)+' × '+days.toLocaleString('id-ID')+' hari':rupiah(e.rate)+' ÷ 4 minggu';return [safe(e.name),days.toLocaleString('id-ID'),calculation,rupiah(wage),rupiah(cost.dana),rupiah(cost.material),rupiah(wage+cost.dana+cost.material),'<button type="button" onclick="openEmployeeWeeklySlip(\''+e.id+'\')">Lihat Slip</button>']});let weekDana=weekTx.reduce((s,x)=>s+Number(x.dana||0),0),weekMaterial=weekTx.reduce((s,x)=>s+Number(x.material||0),0),weekWages=data.employees.reduce((s,e)=>{let d=dates.reduce((a,x)=>{let v=weekAttendance(e.id,x);return a+(v==='1'||v==='0.5'?Number(v):0)},0);return s+(e.type==='daily'?d*Number(e.rate):monthlyProrated(e.rate,dates[0],dates[6]))},0);$('weekTotals').innerHTML='<table class="week-total-table"><thead><tr><th>Nama</th><th>Hari</th><th>Tarif × Hari</th><th>Total Gaji</th><th>Dana</th><th>Material</th><th>Total + Biaya</th><th>Aksi</th></tr></thead><tbody>'+(totals.length?totals.map(row=>'<tr>'+row.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="8">Belum ada data karyawan.</td></tr>')+'</tbody></table><div class="report-total" style="justify-content:space-between;margin-top:10px"><span>TOTAL SEMUA GAJI KARYAWAN MINGGU INI</span><strong>'+rupiah(weekWages)+'</strong></div>';let info=data.weekInfo[weekKey()]||{};$('materialDate').value=weekDates()[6];renderMaterialPayments();renderMonthlyReport()}
 document.addEventListener('click',event=>{const row=event.target.closest('#weekGrid tbody tr[data-date]');if(row)selectDateColorRow(row.dataset.date);});
 function addWeeklyTransaction(){let dana=Number($('weekDana').value||0),material=Number($('materialAmount').value||0),date=$('materialDate').value,payer=$('materialPayer').value.trim(),project=$('materialProject').value.trim(),po=$('materialPO').value.trim();if(dana<0||material<0){alert('Nominal tidak boleh negatif.');return}if(!date||(!dana&&!material&&!payer&&!project&&!po)){alert('Isi minimal nominal dana/material atau informasi transaksi.');return}let info=data.weekInfo[weekKey()]||{};if(!Array.isArray(info.transactions)){info.transactions=[];if(Array.isArray(info.materialPayments))info.materialPayments.forEach(x=>info.transactions.push({id:x.id||('old'+Date.now()+Math.random()),dana:0,material:Number(x.amount||0),date:x.date||date,payer:x.payer||'',project:x.project||'',po:x.po||''}));if(info.material&&Number(info.material)>0)info.transactions.push({id:'legacy'+Date.now(),dana:0,material:Number(info.material),date:info.date||date,payer:info.payer||'',project:info.project||'',po:info.po||''})}info.transactions.push({id:'tx'+Date.now()+Math.random().toString(16).slice(2),dana,material,date,payer,project,po});data.weekInfo[weekKey()]=info;persistData();$('weekDana').value='';$('materialAmount').value='';$('materialPayer').value='';$('materialProject').value='';$('materialPO').value='';renderWeek();alert('Transaksi berhasil disimpan.')}
 function deleteWeeklyTransaction(id){if(!confirm('Hapus transaksi ini?'))return;Object.values(data.weekInfo||{}).forEach(info=>{if(Array.isArray(info.transactions))info.transactions=info.transactions.filter(x=>x.id!==id)});persistData();renderWeek()}
