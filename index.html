@@ -167,6 +167,13 @@ body.dark .wage-report tbody tr:hover td{filter:brightness(1.12)}
  body.print-attendance #attendancePrintArea{break-inside:avoid!important;page-break-inside:avoid!important}
 }
 .attendance-print-heading{display:none}
+
+/* Navigasi dan panduan yang lebih sederhana */
+.tabs{gap:6px;margin-bottom:18px;padding:8px;background:#f3f6fa;border-radius:10px}
+.tabs button{flex:1 1 auto;min-height:42px;padding:10px 12px;font-size:13px}
+.tabs button.active{box-shadow:0 2px 7px rgba(36,87,214,.18)}
+.pane>h3{margin-top:18px}
+@media(max-width:640px){.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tabs button{width:100%;font-size:12px;padding:10px 6px}.card{padding:13px}.wrap{padding:0 10px}}
 </style></head>
 <body>
 <header><div class="auth-top"><div><h1>PT HAJE SEKULA UTAMAINDO</h1><p>Sistem Perhitungan Upah Karyawan</p></div><div class="preferences no-print"><button id="themeToggle" class="gray" type="button">Mode Gelap</button><label class="preference-label" for="languageSelect">Bahasa</label><select id="languageSelect" aria-label="Pilih bahasa"><option value="id">Indonesia</option><option value="en">English</option><option value="zh">中文</option></select></div><div id="accountBar" class="hidden"><span id="accountName" style="margin-right:10px;font-size:13px"></span><button class="gray" onclick="signOutPayroll()">Keluar</button></div></div></header>
@@ -214,11 +221,11 @@ body.dark .wage-report tbody tr:hover td{filter:brightness(1.12)}
 </section>
 <section class="card">
  <div class="tabs">
-  <button class="active" data-tab="dashboard">Dashboard</button>
-  <button data-tab="employees">Data Karyawan</button>
-  <button data-tab="input">Input Upah</button>
-  <button data-tab="weekly">Laporan Mingguan</button>
-  <button data-tab="slips">Slip Upah</button>
+  <button class="active" data-tab="dashboard">Ringkasan</button>
+  <button data-tab="employees">Karyawan</button>
+  <button data-tab="input">Input Gaji</button>
+  <button data-tab="weekly">Absensi & Rekap</button>
+  <button data-tab="slips">Slip Gaji</button>
   <button data-tab="loans">Kasbon</button>
  </div>
  <div id="dashboard" class="pane active">
@@ -240,7 +247,7 @@ body.dark .wage-report tbody tr:hover td{filter:brightness(1.12)}
  </div>
  <div id="input" class="pane">
   <div class="grid">
-   <label class="field">Pilih karyawan<select id="person"></select></label>
+   <label class="field">Nama karyawan<select id="person"></select></label>
    <label class="field">Tanggal Awal Minggu<input id="month" type="date"></label>
    <label class="field">Tanggal Akhir Minggu<input id="periodEnd" type="date"></label>
    <label class="field">Jumlah hari kerja<input id="days" type="number" min="0" step="0.5" value="0"></label>
@@ -251,8 +258,8 @@ body.dark .wage-report tbody tr:hover td{filter:brightness(1.12)}
    <label class="field">Pemotongan kasbon (Rp)<input id="loanDeduction" type="number" min="0" value="0"></label>
   </div>
   <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap">
-   <button onclick="savePay()">Simpan Perhitungan Upah</button>
-   <button class="gray" onclick="savePayAndShowSlip()">Simpan &amp; Tampilkan Slip Mingguan</button>
+   <button onclick="savePay()">Simpan Gaji</button>
+   <button class="gray" onclick="savePayAndShowSlip()">Simpan &amp; Lihat Slip Gaji</button>
   </div>
   <p class="muted">Isi jumlah hari kerja untuk karyawan harian. Untuk karyawan bulanan, upah dasar mengikuti tarif bulanan.</p>
   <div id="preview" class="summary hidden"></div>
@@ -260,9 +267,9 @@ body.dark .wage-report tbody tr:hover td{filter:brightness(1.12)}
  </div>
  <div id="weekly" class="pane">
   <div class="card" style="padding:12px;margin-bottom:16px">
-   <div class="report-title"><div><h3 style="margin:0">Rekap Upah Mingguan</h3><p class="muted">Satu minggu ditampilkan terpisah. Riwayat minggu sebelumnya tetap tersimpan.</p></div><div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap"><button class="gray" onclick="window.print()">Cetak Minggu Ini</button><button class="gray" onclick="exportWeeklyExcel()">Ekspor Excel</button></div></div>
+   <div class="report-title"><div><h3 style="margin:0">Absensi & Rekap Mingguan</h3><p class="muted">Pilih tanggal minggu, isi kehadiran karyawan, lalu lihat hasil rekap.</p></div><div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap"><button class="gray" onclick="window.print()">Cetak Minggu Ini</button><button class="gray" onclick="exportWeeklyExcel()">Ekspor Excel</button></div></div>
    <div class="grid no-print">
-    <label class="field">Tanggal awal absensi<input id="weekStart" type="date"></label>
+    <label class="field">Mulai tanggal<input id="weekStart" type="date"></label>
     <div class="field"><span>Navigasi input absensi</span><div style="display:flex;gap:8px;margin-top:6px"><button class="gray" onclick="shiftWeek(-7)">← Minggu Sebelumnya</button><button class="gray" onclick="shiftWeek(7)">Minggu Berikutnya →</button></div></div>
    </div>
    <h3 class="no-print" style="margin:18px 0 4px">Cari Rekap Berdasarkan Tanggal</h3>
@@ -276,7 +283,7 @@ body.dark .wage-report tbody tr:hover td{filter:brightness(1.12)}
    <h3 style="margin-top:22px">Rekap Dana / Material / Proyek Minggu Ini</h3>
    <div class="table" tabindex="0" role="region" aria-label="Area tabel, gunakan tombol panah untuk menggulir" id="materialPaymentList"></div>
   </div>
-  <div id="attendancePrintArea"><div class="attendance-print-heading"><h2>PT HAJE SEKULA UTAMAINDO</h2><h3>BUKTI INPUT ABSENSI HARIAN</h3><p id="attendancePrintPeriod"></p></div><div class="report-title"><div><h3 style="margin:0">Input Absensi Harian</h3><p class="muted">Isi absensi untuk minggu yang sedang dipilih.</p></div><button class="gray no-print" onclick="printAttendanceReport()">Cetak Absensi</button></div>
+  <div id="attendancePrintArea"><div class="attendance-print-heading"><h2>PT HAJE SEKULA UTAMAINDO</h2><h3>BUKTI INPUT ABSENSI HARIAN</h3><p id="attendancePrintPeriod"></p></div><div class="report-title"><div><h3 style="margin:0">Isi Kehadiran Karyawan</h3><p class="muted">Pilih status kehadiran pada kolom setiap karyawan. Perubahan tersimpan otomatis.</p></div><button class="gray no-print" onclick="printAttendanceReport()">Cetak Bukti Absensi</button></div>
   <div class="date-color-tools no-print"><label>Tanggal merah / hari libur<input id="dateColorDate" type="date"></label><label>Warna latar<input id="dateColorValue" type="color" value="#fecaca"></label><button type="button" onclick="applyDateColor()">Terapkan Warna</button><button type="button" class="gray" onclick="resetDateColor()">Kembalikan Warna</button><span class="muted">Warna diterapkan ke seluruh baris tanggal dan tersimpan di browser ini.</span></div><div class="attendance-grid" tabindex="0" role="region" aria-label="Tabel absensi, gunakan tombol panah untuk menggulir" id="weekGrid"></div>
   <h3>Rekap Upah Mingguan</h3><div class="table" tabindex="0" role="region" aria-label="Area tabel, gunakan tombol panah untuk menggulir" id="weekTotals"></div>
   <h3>Input Dana / Material / Proyek</h3>
@@ -300,9 +307,9 @@ body.dark .wage-report tbody tr:hover td{filter:brightness(1.12)}
    <label class="field">Tanggal Awal Minggu<input id="slipFrom" type="date"></label>
    <label class="field">Tanggal Akhir Minggu<input id="slipTo" type="date"></label>
   </div>
-  <button onclick="showSlip()">Tampilkan Slip Mingguan</button>
+  <button onclick="showSlip()">Lihat Slip Gaji</button>
   <div id="slip" class="summary hidden"></div>
-  <button class="gray no-print" onclick="printWeeklySlip()">Cetak / Simpan PDF</button>
+  <button class="gray no-print" onclick="printWeeklySlip()">Cetak Slip / Simpan PDF</button>
  </div>
  <div id="loans" class="pane">
   <h3>Catat Kasbon / Pelunasan</h3>
