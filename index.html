@@ -565,7 +565,21 @@ body.dark #weekGrid table tfoot th:first-child{
  body.print-weekly-wages #weeklyPrintPeriod h2{font-size:14pt!important;margin:0 0 2mm!important;color:#111!important}
  body.print-weekly-wages #weeklyPrintPeriod h3{font-size:11pt!important;margin:0 0 2mm!important;color:#111!important}
  body.print-weekly-wages #weeklyPrintPeriod p{font-size:8pt!important;margin:0!important;color:#333!important}
- body.print-weekly-wages #weekly #weekTotals table{display:table!important;width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:collapse!important;font-size:8pt!important;margin:0!important}
+ body.print-weekly-wages #weekly #weekTotals>.week-total-table,
+ body.print-weekly-wages #weekly #weekTotals>.report-total{display:none!important}
+ body.print-weekly-wages #weekly #weeklyPrintArea{display:block!important;visibility:visible!important}
+ body.print-weekly-wages #weekly #weeklyPrintArea *{visibility:visible!important}
+ body.print-weekly-wages #weekly #weeklyPrintArea .weekly-print-table{display:table!important;width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:collapse!important;font-size:8pt!important;margin:0!important}
+ body.print-weekly-wages #weekly #weeklyPrintArea .weekly-print-table thead{display:table-header-group!important}
+ body.print-weekly-wages #weekly #weeklyPrintArea .weekly-print-table tbody{display:table-row-group!important}
+ body.print-weekly-wages #weekly #weeklyPrintArea .weekly-print-table tfoot{display:table-footer-group!important}
+ body.print-weekly-wages #weekly #weeklyPrintArea .weekly-print-table tr{display:table-row!important;break-inside:avoid!important;page-break-inside:avoid!important}
+ body.print-weekly-wages #weekly #weeklyPrintArea .weekly-print-table th,
+ body.print-weekly-wages #weekly #weeklyPrintArea .weekly-print-table td{display:table-cell!important;padding:2.5mm 1.5mm!important;border:.6pt solid #888!important;background:#fff!important;color:#111!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important}
+ body.print-weekly-wages #weekly #weeklyPrintArea .weekly-print-table th{background:#e8e8e8!important;font-weight:700!important}
+ body.print-weekly-wages #weekly #weeklyPrintArea .weekly-print-table tfoot th{background:#f1f1f1!important}
+ body.print-weekly-wages #weekly #weeklyPrintArea .weekly-print-grand{display:block!important;margin:5mm 0 0!important;padding:3mm!important;background:#f1f1f1!important;color:#111!important;border:1px solid #999!important;font-weight:700!important;text-align:right!important}
+ body.print-weekly-wages #weekly #weeklyPrintArea .weekly-print-grand strong{font-size:12pt!important;color:#111!important}
  body.print-weekly-wages #weekly #weekTotals thead{display:table-header-group!important}
  body.print-weekly-wages #weekly #weekTotals tbody{display:table-row-group!important}
  body.print-weekly-wages #weekly #weekTotals tr{display:table-row!important;break-inside:avoid!important;page-break-inside:avoid!important}
@@ -810,14 +824,23 @@ function printTotalWages(){
 }
 function printWeeklyWages(){
  renderWeek();
- const from=$('weekStart').value||weekDates()[0],to=datePlus(from,6);
- $('weeklyPrintPeriod')?.remove();
- const heading=document.createElement('div');
- heading.id='weeklyPrintPeriod';
- heading.innerHTML='<h2>PT HAJE SEKULA UTAMAINDO</h2><h3>REKAP TOTAL GAJI KARYAWAN — MINGGU INI</h3><p>Periode: '+from.split('-').reverse().join('/')+' sampai '+to.split('-').reverse().join('/')+'</p>';
- $('weekTotals').prepend(heading);
+ const from=$('weekStart').value||weekDates()[0],to=datePlus(from,6),dates=weekDates();
+ const weekTx=allTransactions().filter(x=>x.date&&x.date>=dates[0]&&x.date<=dates[6]);
+ const rows=data.employees.map((e,i)=>{
+  const days=dates.reduce((sum,d)=>{const v=weekAttendance(e.id,d);return sum+(v==='1'||v==='0.5'?Number(v):0)},0);
+  const wage=e.type==='daily'?days*Number(e.rate):monthlyProrated(e.rate,dates[0],dates[6]);
+  const cost=employeeTransactionTotals(e,weekTx),total=wage+cost.dana+cost.material;
+  return {i:i+1,name:safe(e.name),days:days.toLocaleString('id-ID'),rate:rupiah(e.rate),wage,dana:cost.dana,material:cost.material,total};
+ });
+ const sumDays=rows.reduce((a,r)=>a+Number(r.days.replace(',','.')),0);
+ const sumWages=rows.reduce((a,r)=>a+r.wage,0),sumDana=rows.reduce((a,r)=>a+r.dana,0),sumMaterial=rows.reduce((a,r)=>a+r.material,0),grand=sumWages+sumDana+sumMaterial;
+ const area=document.createElement('div');area.id='weeklyPrintArea';
+ area.innerHTML='<div id="weeklyPrintPeriod"><h2>PT HAJE SEKULA UTAMAINDO</h2><h3>REKAP TOTAL GAJI KARYAWAN</h3><p>Periode: '+from.split('-').reverse().join('/')+' sampai '+to.split('-').reverse().join('/')+'</p></div><table class="weekly-print-table"><thead><tr><th>NO</th><th>NAMA KARYAWAN</th><th>JUMLAH HARI</th><th>TARIF / NOMINAL UPAH</th><th>TOTAL GAJI</th><th>DANA</th><th>MATERIAL</th><th>TOTAL UPAH + BIAYA</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+r.i+'</td><td><b>'+r.name+'</b></td><td>'+r.days+'</td><td>'+r.rate+'</td><td>'+rupiah(r.wage)+'</td><td>'+rupiah(r.dana)+'</td><td>'+rupiah(r.material)+'</td><td><b>'+rupiah(r.total)+'</b></td></tr>').join('')+'</tbody><tfoot><tr><th colspan="2">TOTAL REKAP</th><th>'+sumDays.toLocaleString('id-ID')+'</th><th>-</th><th>'+rupiah(sumWages)+'</th><th>'+rupiah(sumDana)+'</th><th>'+rupiah(sumMaterial)+'</th><th>'+rupiah(grand)+'</th></tr></tfoot></table><div class="weekly-print-grand">TOTAL KESELURUHAN (UPAH + DANA + MATERIAL): <strong>'+rupiah(grand)+'</strong></div>';
+ $('weekTotals').append(area);
  runPrintMode('print-weekly-wages');
- setTimeout(()=>heading.remove(),2600);
+ const cleanup=()=>area.remove();
+ window.addEventListener('afterprint',cleanup,{once:true});
+ setTimeout(cleanup,10000);
 }
 function printWeeklySlip(){
  if($('slip').classList.contains('hidden')){alert('Tampilkan slip terlebih dahulu.');return}
