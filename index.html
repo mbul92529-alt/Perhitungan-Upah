@@ -489,6 +489,66 @@ body.dark #weekGrid table tfoot th:first-child{
  body.print-slip .no-print,body.print-slip button,body.print-slip header,body.print-slip .tabs{display:none!important}
 }
 
+
+/* Cetak bukti absensi: seluruh tabel dalam satu halaman A4 landscape */
+@media print{
+ @page{size:A4 landscape;margin:6mm}
+ body.print-attendance *{visibility:hidden!important}
+ body.print-attendance #attendancePrintArea,
+ body.print-attendance #attendancePrintArea *{visibility:visible!important}
+ body.print-attendance #weekly.pane,
+ body.print-attendance #weekly.pane.active{display:block!important;position:static!important;width:100%!important;margin:0!important;padding:0!important}
+ body.print-attendance #attendancePrintArea{position:absolute!important;left:0!important;top:0!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important;color:#111!important;zoom:.88}
+ body.print-attendance #attendancePrintArea .attendance-print-heading{display:block!important;text-align:center!important;margin:0 0 2.5mm!important}
+ body.print-attendance #attendancePrintArea .attendance-print-heading h2{font-size:12pt!important;margin:0 0 1mm!important;color:#111!important}
+ body.print-attendance #attendancePrintArea .attendance-print-heading h3{font-size:9pt!important;margin:0 0 1mm!important;color:#111!important}
+ body.print-attendance #attendancePrintArea .attendance-print-heading p{font-size:7pt!important;margin:0!important;color:#333!important}
+ body.print-attendance #attendancePrintArea .report-title{margin:0 0 1mm!important}
+ body.print-attendance #attendancePrintArea .report-title h3{font-size:8pt!important;margin:0!important;color:#111!important}
+ body.print-attendance #attendancePrintArea .report-title p{display:none!important}
+ body.print-attendance #attendancePrintArea .no-print,
+ body.print-attendance #attendancePrintArea>h3,
+ body.print-attendance #weekTotals{display:none!important}
+ body.print-attendance #weekGrid{display:block!important;overflow:visible!important;width:100%!important}
+ body.print-attendance #weekGrid table{width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:collapse!important;font-size:6.5pt!important}
+ body.print-attendance #weekGrid th,body.print-attendance #weekGrid td{padding:1.4mm .6mm!important;border:.4pt solid #8b929b!important;text-align:center!important;white-space:normal!important}
+ body.print-attendance #weekGrid th:first-child,body.print-attendance #weekGrid td:first-child{width:15mm!important;text-align:left!important}
+ body.print-attendance #weekGrid .attendance-cell{display:block!important;width:100%!important;min-width:0!important;height:auto!important;padding:0!important;border:0!important;background:transparent!important;color:#111!important;font:6.5pt Arial,sans-serif!important;text-align:center!important}
+ body.print-attendance #weekGrid tfoot th{background:#ffdf55!important;color:#29220a!important}
+ body.print-attendance #attendancePrintArea .attendance-print-legend{display:block!important;font-size:6pt!important;margin:1.5mm 0 0!important;color:#333!important}
+ body.print-attendance #attendancePrintArea{break-inside:avoid!important;page-break-inside:avoid!important}
+ body.print-attendance header,body.print-attendance .tabs,body.print-attendance .no-print{display:none!important}
+}
+
+/* Cetak rekap total gaji: satu lembar A4 landscape, tabel dan total digabung. */
+@media print{
+ @page{size:A4 landscape;margin:7mm}
+ body.print-total-wages{background:#fff!important;color:#111!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+ body.print-total-wages *{visibility:hidden!important}
+ body.print-total-wages #weekly,
+ body.print-total-wages #weekly *{visibility:visible!important}
+ body.print-total-wages #weekly{display:block!important;position:static!important;width:100%!important;margin:0!important;padding:0!important}
+ body.print-total-wages #weekly>*{display:none!important}
+ body.print-total-wages #weekly #weekPeriodLabel,
+ body.print-total-wages #weekly #fourWeekReport,
+ body.print-total-wages #weekly #fourWeekReport *{display:block!important;visibility:visible!important}
+ body.print-total-wages #weekly #weekPeriodLabel{position:absolute!important;top:15mm!important;left:0!important;width:100%!important;text-align:center!important;font-size:8pt!important;color:#333!important}
+ body.print-total-wages #weekly #fourWeekReport{position:absolute!important;left:0!important;top:23mm!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important;color:#111!important;zoom:.9}
+ body.print-total-wages #weekly #fourWeekReport:before{content:"PT HAJE SEKULA UTAMAINDO — REKAP TOTAL GAJI KARYAWAN";display:block!important;text-align:center!important;font-size:13pt!important;font-weight:700!important;margin:0 0 2mm!important;color:#111!important}
+ body.print-total-wages #weekly #fourWeekReport .report-total{display:flex!important;justify-content:space-between!important;gap:8mm!important;margin:2mm 0!important;padding:2mm 3mm!important;background:#f0f0f0!important;color:#111!important;border:1px solid #aaa!important;font-size:8pt!important}
+ body.print-total-wages #weekly #fourWeekReport .report-total strong{font-size:10pt!important;color:#111!important}
+ body.print-total-wages #weekly #fourWeekReport table{display:table!important;width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:collapse!important;font-size:6.8pt!important;margin:2mm 0!important}
+ body.print-total-wages #weekly #fourWeekReport thead{display:table-header-group!important}
+ body.print-total-wages #weekly #fourWeekReport tbody{display:table-row-group!important}
+ body.print-total-wages #weekly #fourWeekReport tfoot{display:table-footer-group!important}
+ body.print-total-wages #weekly #fourWeekReport tr{display:table-row!important;break-inside:avoid!important;page-break-inside:avoid!important}
+ body.print-total-wages #weekly #fourWeekReport th,
+ body.print-total-wages #weekly #fourWeekReport td{display:table-cell!important;padding:1.5mm 1mm!important;border:.5pt solid #929292!important;background:#fff!important;color:#111!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important}
+ body.print-total-wages #weekly #fourWeekReport th{background:#e8e8e8!important;font-weight:700!important}
+ body.print-total-wages #weekly #fourWeekReport .report-note{font-size:7pt!important;color:#333!important;margin:2mm 0!important}
+ body.print-total-wages header,body.print-total-wages .tabs,body.print-total-wages .no-print{display:none!important}
+}
+
 </style></head>
 <body>
 <header><div class="auth-top"><div><h1>PT HAJE SEKULA UTAMAINDO</h1><p>Sistem Perhitungan Upah Karyawan</p></div><div class="preferences no-print"><button id="themeToggle" class="gray" type="button">Mode Gelap</button><label class="preference-label" for="languageSelect">Bahasa</label><select id="languageSelect" aria-label="Pilih bahasa"><option value="id">Indonesia</option><option value="en">English</option><option value="zh">中文</option></select></div><div id="accountBar" class="hidden"><span id="accountName" style="margin-right:10px;font-size:13px"></span><button class="gray" onclick="signOutPayroll()">Keluar</button></div></div></header>
@@ -591,7 +651,7 @@ body.dark #weekGrid table tfoot th:first-child{
    <div class="grid no-print">
     <label class="field">Dari tanggal<input id="reportFrom" type="date"></label>
     <label class="field">Sampai tanggal<input id="reportTo" type="date"></label>
-    <div class="field"><span>&nbsp;</span><button onclick="applyReportFilter()">Tampilkan Rekap</button></div>
+    <div class="field"><span>&nbsp;</span><div style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="applyReportFilter()">Tampilkan Rekap</button><button type="button" class="gray" onclick="printTotalWages()">Cetak Total Gaji / PDF</button></div></div>
    </div>
    <p id="weekPeriodLabel" class="muted"></p>
    <div class="table" tabindex="0" role="region" aria-label="Area tabel, gunakan tombol panah untuk menggulir" id="fourWeekReport"></div>
@@ -701,15 +761,22 @@ function removeEmployee(id){if(confirm('Hapus karyawan ini? Riwayat upahnya juga
 function savePay(){let e=data.employees.find(x=>x.id===$('person').value),from=$('month').value,to=$('periodEnd').value;if(!e||!from||!to||from>to){alert('Pilih karyawan dan rentang tanggal minggu yang benar.');return false}let p={employeeId:e.id,periodStart:from,periodEnd:to,month:from,days:Number($('days').value||0),overtime:Number($('overtime').value||0),meal:Number($('meal').value||0),extra:Number($('extra').value||0),deduction:Number($('deduction').value||0),loanDeduction:Number($('loanDeduction').value||0)};if([p.days,p.overtime,p.meal,p.extra,p.deduction,p.loanDeduction].some(v=>v<0)){alert('Angka tidak boleh negatif.');return false}let i=data.payroll.findIndex(x=>x.employeeId===e.id&&x.periodStart===from&&x.periodEnd===to),old=i>=0?data.payroll[i]:null,available=loanBalanceAt(e.id,to)+Number(old?.loanDeduction||0);if(p.loanDeduction>available){alert('Pemotongan kasbon melebihi sisa kasbon karyawan pada periode ini.');return false}if(i>=0)data.payroll[i]=p;else data.payroll.push(p);save();alert('Perhitungan upah mingguan tersimpan.');$('preview').classList.add('hidden');return true}
 function openTab(id){document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('active',x.id===id))}
 function savePayAndShowSlip(){if(!savePay())return;$('slipPerson').value=$('person').value;$('slipFrom').value=$('month').value;$('slipTo').value=$('periodEnd').value;openTab('slips');showSlip()}
+function runPrintMode(mode){
+ document.body.classList.add(mode);
+ const cleanup=()=>{document.body.classList.remove(mode);window.removeEventListener('afterprint',cleanup)};
+ window.addEventListener('afterprint',cleanup);
+ window.print();
+ setTimeout(cleanup,2500);
+}
 function printAttendanceReport(){
  const from=$('weekStart').value||'';
  const to=from?datePlus(from,6):'';
  $('attendancePrintPeriod').textContent=from&&to?'Periode: '+from.split('-').reverse().join('/')+' sampai '+to.split('-').reverse().join('/'):'Periode absensi';
- document.body.classList.add('print-attendance');
- const cleanup=()=>{document.body.classList.remove('print-attendance');window.removeEventListener('afterprint',cleanup)};
- window.addEventListener('afterprint',cleanup);
- window.print();
- setTimeout(cleanup,1500);
+ runPrintMode('print-attendance');
+}
+function printTotalWages(){
+ renderMonthlyReport();
+ runPrintMode('print-total-wages');
 }
 function printWeeklySlip(){
  if($('slip').classList.contains('hidden')){alert('Tampilkan slip terlebih dahulu.');return}
