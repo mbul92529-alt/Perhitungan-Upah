@@ -439,7 +439,7 @@ function attendanceCellKeydown(event,input){
  const cells=[...document.querySelectorAll('#weekGrid tbody .attendance-cell')];
  const index=cells.indexOf(input);if(index<0)return;
  let target=-1;
- if(event.key==='ArrowRight'&&input.selectionStart===input.value.length)target=index+1;
+ if(event.key==='ArrowRight'&&input.selectionEnd===input.value.length)target=index+1;
  else if(event.key==='ArrowLeft'&&input.selectionStart===0)target=index-1;
  else if(event.key==='ArrowDown'||(event.key==='Enter'&&!event.shiftKey))target=index+data.employees.length;
  else if(event.key==='ArrowUp'||(event.key==='Enter'&&event.shiftKey))target=index-data.employees.length;
