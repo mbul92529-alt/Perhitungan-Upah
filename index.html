@@ -464,6 +464,31 @@ body.dark #weekGrid table tfoot th:first-child{
  background:#f2c928!important;color:#211b08!important;
 }
 
+
+/* Cetak slip gaji: hanya satu slip, disusun utuh pada satu lembar A4. */
+@media print{
+ @page{size:A4 portrait;margin:10mm}
+ body.print-slip{background:#fff!important;color:#111!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+ body.print-slip *{visibility:hidden!important}
+ body.print-slip #slips,
+ body.print-slip #slips.pane.active{display:block!important;visibility:visible!important;position:static!important;width:100%!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:#fff!important}
+ body.print-slip #slips>*{display:none!important}
+ body.print-slip #slips #slip,
+ body.print-slip #slips #slip *{display:block!important;visibility:visible!important}
+ body.print-slip #slips #slip{position:absolute!important;left:0!important;top:0!important;width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:#fff!important;color:#111!important;font-size:10pt!important;line-height:1.3!important;break-inside:avoid!important;page-break-inside:avoid!important}
+ body.print-slip #slips #slip h2{text-align:center!important;font-size:16pt!important;margin:0 0 3mm!important;color:#111!important}
+ body.print-slip #slips #slip h3{text-align:center!important;font-size:12pt!important;margin:0 0 3mm!important;color:#111!important}
+ body.print-slip #slips #slip p{font-size:9pt!important;margin:2mm 0!important;color:#222!important}
+ body.print-slip #slips #slip table{display:table!important;width:100%!important;border-collapse:collapse!important;table-layout:fixed!important;font-size:9pt!important;margin:3mm 0!important;break-inside:avoid!important;page-break-inside:avoid!important}
+ body.print-slip #slips #slip thead{display:table-header-group!important}
+ body.print-slip #slips #slip tbody{display:table-row-group!important}
+ body.print-slip #slips #slip tr{display:table-row!important;break-inside:avoid!important;page-break-inside:avoid!important}
+ body.print-slip #slips #slip th,body.print-slip #slips #slip td{display:table-cell!important;padding:2.2mm 3mm!important;border:0.5pt solid #aab2bd!important;color:#111!important;background:#fff!important;text-align:left!important;vertical-align:middle!important}
+ body.print-slip #slips #slip th{background:#e9edf2!important;font-weight:700!important}
+ body.print-slip #slips #slip .total{font-size:12pt!important;font-weight:800!important;text-align:right!important;padding:3mm!important;border:1pt solid #7d8794!important;background:#f0f2f5!important;color:#111!important}
+ body.print-slip .no-print,body.print-slip button,body.print-slip header,body.print-slip .tabs{display:none!important}
+}
+
 </style></head>
 <body>
 <header><div class="auth-top"><div><h1>PT HAJE SEKULA UTAMAINDO</h1><p>Sistem Perhitungan Upah Karyawan</p></div><div class="preferences no-print"><button id="themeToggle" class="gray" type="button">Mode Gelap</button><label class="preference-label" for="languageSelect">Bahasa</label><select id="languageSelect" aria-label="Pilih bahasa"><option value="id">Indonesia</option><option value="en">English</option><option value="zh">中文</option></select></div><div id="accountBar" class="hidden"><span id="accountName" style="margin-right:10px;font-size:13px"></span><button class="gray" onclick="signOutPayroll()">Keluar</button></div></div></header>
@@ -686,7 +711,14 @@ function printAttendanceReport(){
  window.print();
  setTimeout(cleanup,1500);
 }
-function printWeeklySlip(){if($('slip').classList.contains('hidden')){alert('Tampilkan slip terlebih dahulu.');return}window.print()}
+function printWeeklySlip(){
+ if($('slip').classList.contains('hidden')){alert('Tampilkan slip terlebih dahulu.');return}
+ document.body.classList.add('print-slip');
+ const cleanup=()=>{document.body.classList.remove('print-slip');window.removeEventListener('afterprint',cleanup)};
+ window.addEventListener('afterprint',cleanup);
+ window.print();
+ setTimeout(cleanup,2000);
+}
 function datePlus(s,n){let d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
 function weekKey(){return $('weekStart').value||new Date().toISOString().slice(0,10)}
 function weekDates(){return Array.from({length:7},(_,i)=>datePlus(weekKey(),i))}
