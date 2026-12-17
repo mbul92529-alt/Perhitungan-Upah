@@ -447,6 +447,23 @@ body.dark #weekGrid tfoot th:first-child{background:#1a3454!important;color:#edf
 #weekGrid .attendance-cell{border-radius:4px!important;box-shadow:none}
 #weekGrid tbody tr.selected-color-row td{outline:1px solid #7893b3!important;outline-offset:-1px}
 
+
+/* Total hari: kuning terang yang konsisten di kedua tema */
+body:not(.dark) #weekGrid table tfoot th,
+body:not(.dark) #weekGrid table tfoot td{
+ background:#ffdf55!important;color:#29220a!important;border-color:#e5bd32!important;
+}
+body:not(.dark) #weekGrid table tfoot th:first-child{
+ background:#f2c928!important;color:#211b08!important;
+}
+body.dark #weekGrid table tfoot th,
+body.dark #weekGrid table tfoot td{
+ background:#ffdf55!important;color:#29220a!important;border-color:#e5bd32!important;
+}
+body.dark #weekGrid table tfoot th:first-child{
+ background:#f2c928!important;color:#211b08!important;
+}
+
 </style></head>
 <body>
 <header><div class="auth-top"><div><h1>PT HAJE SEKULA UTAMAINDO</h1><p>Sistem Perhitungan Upah Karyawan</p></div><div class="preferences no-print"><button id="themeToggle" class="gray" type="button">Mode Gelap</button><label class="preference-label" for="languageSelect">Bahasa</label><select id="languageSelect" aria-label="Pilih bahasa"><option value="id">Indonesia</option><option value="en">English</option><option value="zh">中文</option></select></div><div id="accountBar" class="hidden"><span id="accountName" style="margin-right:10px;font-size:13px"></span><button class="gray" onclick="signOutPayroll()">Keluar</button></div></div></header>
