@@ -593,6 +593,31 @@ body.dark #weekGrid table tfoot th:first-child{
  body.print-weekly-wages header,body.print-weekly-wages .tabs,body.print-weekly-wages .no-print{display:none!important}
 }
 
+
+/* Cetak terisolasi: bukti absensi dan slip hanya menampilkan konten yang dipilih. */
+#printOnlyHost{display:none}
+@media print{
+ @page{size:A4 portrait;margin:9mm}
+ body.print-isolated{background:#fff!important;color:#111!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+ body.print-isolated>*:not(#printOnlyHost){display:none!important;visibility:hidden!important}
+ body.print-isolated #printOnlyHost{display:block!important;visibility:visible!important;position:static!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important;color:#111!important;font:10pt Arial,sans-serif!important}
+ body.print-isolated #printOnlyHost *{visibility:visible!important;color:#111!important;box-shadow:none!important;text-shadow:none!important}
+ body.print-isolated #printOnlyHost h2,body.print-isolated #printOnlyHost h3{text-align:center!important;margin:0 0 3mm!important;color:#111!important;background:#fff!important}
+ body.print-isolated #printOnlyHost h2{font-size:15pt!important}body.print-isolated #printOnlyHost h3{font-size:11pt!important}
+ body.print-isolated #printOnlyHost>p:first-of-type{text-align:center!important;margin:0 0 5mm!important;font-size:9pt!important}
+ body.print-isolated #printOnlyHost table{display:table!important;width:100%!important;min-width:0!important;border-collapse:collapse!important;table-layout:auto!important;margin:3mm 0!important;font-size:8.5pt!important}
+ body.print-isolated #printOnlyHost thead{display:table-header-group!important}body.print-isolated #printOnlyHost tbody{display:table-row-group!important}
+ body.print-isolated #printOnlyHost tr{display:table-row!important;break-inside:avoid!important;page-break-inside:avoid!important}
+ body.print-isolated #printOnlyHost th,body.print-isolated #printOnlyHost td{display:table-cell!important;border:.6pt solid #777!important;padding:2mm!important;background:#fff!important;color:#111!important;text-align:left!important;white-space:normal!important;overflow-wrap:anywhere!important}
+ body.print-isolated #printOnlyHost th{background:#e9edf2!important;font-weight:700!important}
+ body.print-isolated #printOnlyHost .attendance-grid{overflow:visible!important;width:100%!important}
+ body.print-isolated #printOnlyHost .attendance-grid table{table-layout:fixed!important;font-size:7pt!important}
+ body.print-isolated #printOnlyHost .attendance-grid th,body.print-isolated #printOnlyHost .attendance-grid td{padding:1.6mm .8mm!important;text-align:center!important}
+ body.print-isolated #printOnlyHost .attendance-grid th:first-child,body.print-isolated #printOnlyHost .attendance-grid td:first-child{width:18mm!important;text-align:left!important}
+ body.print-isolated #printOnlyHost .attendance-grid span{font-size:7pt!important}
+ body.print-isolated #printOnlyHost .print-legend{font-size:8pt!important;margin-top:4mm!important}
+ body.print-isolated #printOnlyHost .total{font-size:12pt!important;font-weight:800!important}
+}
 </style></head>
 <body>
 <header><div class="auth-top"><div><h1>PT HAJE SEKULA UTAMAINDO</h1><p>Sistem Perhitungan Upah Karyawan</p></div><div class="preferences no-print"><button id="themeToggle" class="gray" type="button">Mode Gelap</button><label class="preference-label" for="languageSelect">Bahasa</label><select id="languageSelect" aria-label="Pilih bahasa"><option value="id">Indonesia</option><option value="en">English</option><option value="zh">中文</option></select></div><div id="accountBar" class="hidden"><span id="accountName" style="margin-right:10px;font-size:13px"></span><button class="gray" onclick="signOutPayroll()">Keluar</button></div></div></header>
@@ -813,10 +838,19 @@ function runPrintMode(mode){
  setTimeout(cleanup,2500);
 }
 function printAttendanceReport(){
- const from=$('weekStart').value||'';
- const to=from?datePlus(from,6):'';
- $('attendancePrintPeriod').textContent=from&&to?'Periode: '+from.split('-').reverse().join('/')+' sampai '+to.split('-').reverse().join('/'):'Periode absensi';
- runPrintMode('print-attendance');
+ const from=$('weekStart').value||weekDates()[0],to=datePlus(from,6);
+ const source=$('weekGrid');
+ if(!source||!source.querySelector('table tbody tr')){alert('Belum ada data absensi yang dapat dicetak.');return}
+ const clone=source.cloneNode(true);
+ clone.querySelectorAll('input,select,textarea').forEach(el=>{
+  const value=el.value||el.getAttribute('value')||'-';
+  const span=document.createElement('span');span.textContent=value||'-';
+  span.style.cssText='display:block;text-align:center;font-weight:600;min-height:1em';
+  el.replaceWith(span);
+ });
+ clone.querySelectorAll('button,.no-print').forEach(el=>el.remove());
+ const period='Periode: '+from.split('-').reverse().join('/')+' sampai '+to.split('-').reverse().join('/');
+ openIsolatedPrint('<h2>PT HAJE SEKULA UTAMAINDO</h2><h3>BUKTI ABSENSI HARIAN</h3><p>'+period+'</p>'+clone.outerHTML+'<p class="print-legend">Keterangan: 1 = hadir, 0,5 = setengah hari, 0 = tidak hadir, S = sakit/izin, - = belum diisi.</p>','landscape');
 }
 function printTotalWages(){
  renderMonthlyReport();
@@ -843,12 +877,19 @@ function printWeeklyWages(){
  setTimeout(cleanup,10000);
 }
 function printWeeklySlip(){
- if($('slip').classList.contains('hidden')){alert('Tampilkan slip terlebih dahulu.');return}
- document.body.classList.add('print-slip');
- const cleanup=()=>{document.body.classList.remove('print-slip');window.removeEventListener('afterprint',cleanup)};
- window.addEventListener('afterprint',cleanup);
- window.print();
- setTimeout(cleanup,2000);
+ const slip=$('slip');
+ if(!slip||slip.classList.contains('hidden')||!slip.textContent.trim()){alert('Tampilkan slip terlebih dahulu sebelum mencetak.');return}
+ openIsolatedPrint(slip.innerHTML,'portrait');
+}
+function openIsolatedPrint(content,orientation='portrait'){
+ document.getElementById('printOnlyHost')?.remove();
+ const host=document.createElement('section');host.id='printOnlyHost';host.innerHTML=content;
+ document.body.appendChild(host);
+ document.body.classList.add('print-isolated');
+ let cleaned=false;
+ const cleanup=()=>{if(cleaned)return;cleaned=true;document.body.classList.remove('print-isolated');host.remove();window.removeEventListener('afterprint',cleanup)};
+ window.addEventListener('afterprint',cleanup,{once:true});
+ setTimeout(()=>{window.print();setTimeout(cleanup,12000)},120);
 }
 function datePlus(s,n){let d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
 function weekKey(){return $('weekStart').value||new Date().toISOString().slice(0,10)}
