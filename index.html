@@ -380,7 +380,7 @@ function savePayAndShowSlip(){if(!savePay())return;$('slipPerson').value=$('pers
 function printAttendanceReport(){
  const from=$('weekStart').value||'';
  const to=from?datePlus(from,6):'';
- $('attendancePrintPeriod').textContent=from&&to?'Periode: '+formatDate(from)+' sampai '+formatDate(to):'Periode absensi';
+ $('attendancePrintPeriod').textContent=from&&to?'Periode: '+from.split('-').reverse().join('/')+' sampai '+to.split('-').reverse().join('/'):'Periode absensi';
  document.body.classList.add('print-attendance');
  const cleanup=()=>{document.body.classList.remove('print-attendance');window.removeEventListener('afterprint',cleanup)};
  window.addEventListener('afterprint',cleanup);
