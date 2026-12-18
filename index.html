@@ -841,7 +841,6 @@ body.dark #weekGrid table tfoot th:first-child{background:#0866D5!important;colo
    <label class="field">Pemotongan kasbon (Rp)<input id="monthlyLoanDeduction" type="number" min="0" value="0"></label>
   </div>
   <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px"><button type="button" onclick="saveMonthlyPay()">Simpan Gaji Bulanan</button><button type="button" class="gray" onclick="saveMonthlyPayAndShowSlip()">Simpan & Lihat Slip</button></div>
-  <h3>Absensi Harian Bulanan</h3><p class="muted">Pilih satu karyawan untuk mengisi absensi. Tampilan dibuat sederhana seperti Google Sheets: tanggal di kiri dan satu kolom absensi di kanan.</p><div class="no-print" style="max-width:360px"><label class="field">Pilih Karyawan<select id="monthlyAttendanceEmployee" onchange="renderMonthlyAttendanceGrid()"></select></label></div><div id="monthlyAttendanceGrid" class="table monthly-attendance-sheet" tabindex="0" role="region" aria-label="Absensi harian bulanan"></div>
   <h3>Rekap Semua Karyawan Bulanan</h3><div id="monthlyPayrollSummary" class="table" tabindex="0" role="region" aria-label="Rekap gaji bulanan"></div>
   <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 20px"><button type="button" onclick="printMonthlyPayroll()">Cetak Rekap Bulanan / Simpan PDF</button><button type="button" class="gray" onclick="exportMonthlyPayrollExcel()">Ekspor Excel Bulanan</button></div>
   <h3>Input Dana / Material Bulanan</h3>
