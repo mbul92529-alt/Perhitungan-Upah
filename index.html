@@ -841,7 +841,7 @@ body.dark #weekGrid table tfoot th:first-child{background:#0866D5!important;colo
    <label class="field">Pemotongan kasbon (Rp)<input id="monthlyLoanDeduction" type="number" min="0" value="0"></label>
   </div>
   <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px"><button type="button" onclick="saveMonthlyPay()">Simpan Gaji Bulanan</button><button type="button" class="gray" onclick="saveMonthlyPayAndShowSlip()">Simpan & Lihat Slip</button></div>
-  <h3>Absensi Harian Bulanan</h3><p class="muted">Format lembar kerja seperti contoh. Input di sini tersimpan dan terhubung dengan absensi mingguan serta perhitungan gaji.</p><div id="monthlyAttendanceGrid" class="table monthly-attendance-sheet" tabindex="0" role="region" aria-label="Absensi harian bulanan"></div>
+  <h3>Absensi Harian Bulanan</h3><p class="muted">Pilih satu karyawan untuk mengisi absensi. Tampilan dibuat sederhana seperti Google Sheets: tanggal di kiri dan satu kolom absensi di kanan.</p><div class="no-print" style="max-width:360px"><label class="field">Pilih Karyawan<select id="monthlyAttendanceEmployee" onchange="renderMonthlyAttendanceGrid()"></select></label></div><div id="monthlyAttendanceGrid" class="table monthly-attendance-sheet" tabindex="0" role="region" aria-label="Absensi harian bulanan"></div>
   <h3>Rekap Semua Karyawan Bulanan</h3><div id="monthlyPayrollSummary" class="table" tabindex="0" role="region" aria-label="Rekap gaji bulanan"></div>
   <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 20px"><button type="button" onclick="printMonthlyPayroll()">Cetak Rekap Bulanan / Simpan PDF</button><button type="button" class="gray" onclick="exportMonthlyPayrollExcel()">Ekspor Excel Bulanan</button></div>
   <h3>Input Dana / Material Bulanan</h3>
@@ -1160,28 +1160,35 @@ function renderMonthlyTransactions(){
  box.innerHTML=table(['Dana','Material','Tanggal','Yang Bayar','Proyek','No. PO','Aksi'],rows);
 }
 function renderMonthlyAttendanceGrid(){
- const box=$('monthlyAttendanceGrid');if(!box)return;
- const month=$('monthlyPayrollMonth')?.value||monthNow(),[yy,mm]=month.split('-').map(Number);
- const first=month+'-01',last=month+'-'+String(new Date(yy,mm,0).getDate()).padStart(2,'0');
- const start=datePlus(first,-new Date(yy,mm-1,1).getDay()),end=datePlus(last,6-new Date(yy,mm,0).getDay());
- const employees=data.employees,days=['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
- let html='<table><thead><tr><th class="month-title" colspan="'+(employees.length+1)+'">'+new Date(yy,mm-1,1).toLocaleDateString('id-ID',{month:'short',year:'2-digit'}).replace(' ','-')+'</th></tr><tr><th class="attendance-band" colspan="'+(employees.length+1)+'">ABSEN MASUK KERJA</th></tr><tr><th class="attendance-date">TANGGAL</th>'+employees.map(e=>'<th>'+safe(e.name)+'</th>').join('')+'</tr></thead><tbody>';
- for(let d=start;d<=end;d=datePlus(d,1)){
-  const dt=new Date(d+'T12:00:00'),dow=dt.getDay(),inMonth=d>=first&&d<=last;
-  if(dow===0&&d!==start)html+='<tr><td class="attendance-band" colspan="'+(employees.length+1)+'">ABSEN MASUK KERJA</td></tr>';
-  html+='<tr'+(dow===0?' class="week-separator"':'')+'><td class="attendance-date'+(dow===0?' sunday-cell':'')+'"'+(!inMonth?' style="color:#999;background:#f3f4f6"':'')+'><span class="day-name">'+days[dow]+'</span>'+d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4)+'</td>';
-  html+=employees.map(e=>{const value=inMonth?weekAttendance(e.id,d):'';return '<td class="attendance-month-cell"><input class="attendance-cell" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-employee="'+e.id+'" data-date="'+d+'" value="'+safe(value)+'" placeholder="" '+(!inMonth?'disabled':'')+' onchange="commitAttendanceCell(this)" onkeydown="monthlyAttendanceKeydown(event,this)" onfocus="this.select()" aria-label="Absensi '+safe(e.name)+' '+d+'"></td>'}).join('')+'</tr>';
- }
- html+='</tbody></table>';box.innerHTML=html;
+  const box=$('monthlyAttendanceGrid');if(!box)return;
+  const month=$('monthlyPayrollMonth')?.value||monthNow(),[yy,mm]=month.split('-').map(Number);
+  const first=month+'-01',last=month+'-'+String(new Date(yy,mm,0).getDate()).padStart(2,'0');
+  const selector=$('monthlyAttendanceEmployee');
+  const previous=selector?.value||'';
+  if(selector){
+   const active=data.employees.some(e=>e.id===previous)?previous:(data.employees[0]?.id||'');
+   selector.innerHTML=data.employees.map(e=>'<option value="'+safe(e.id)+'">'+safe(e.name)+(e.job?' — '+safe(e.job):'')+'</option>').join('');
+   selector.value=active;
+   selector.disabled=!data.employees.length;
+  }
+  const employee=data.employees.find(e=>e.id===selector?.value);
+  if(!employee){box.innerHTML='<p class="muted" style="padding:12px">Belum ada karyawan. Tambahkan karyawan terlebih dahulu.</p>';return;}
+  const days=['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
+  let html='<table><thead><tr><th class="month-title" colspan="2">'+new Date(yy,mm-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'})+'</th></tr><tr><th class="attendance-band" colspan="2">ABSEN MASUK KERJA</th></tr><tr><th class="attendance-date">TANGGAL</th><th>'+safe(employee.name)+'</th></tr></thead><tbody>';
+  for(let d=first;d<=last;d=datePlus(d,1)){
+   const dow=new Date(d+'T12:00:00').getDay();
+   if(dow===0&&d!==first)html+='<tr><td class="attendance-band" colspan="2">ABSEN MASUK KERJA</td></tr>';
+   const value=weekAttendance(employee.id,d);
+   html+='<tr'+(dow===0?' class="week-separator"':'')+'><td class="attendance-date'+(dow===0?' sunday-cell':'')+'"><span class="day-name">'+days[dow]+'</span>'+d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4)+'</td><td class="attendance-month-cell"><input class="attendance-cell" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-employee="'+safe(employee.id)+'" data-date="'+d+'" value="'+safe(value)+'" placeholder="-" onchange="commitAttendanceCell(this)" onkeydown="monthlyAttendanceKeydown(event,this)" onfocus="this.select()" aria-label="Absensi '+safe(employee.name)+' '+d+'"></td></tr>';
+  }
+  html+='</tbody></table>';box.innerHTML=html;
 }
 function monthlyAttendanceKeydown(event,input){
- const cells=[...document.querySelectorAll('#monthlyAttendanceGrid .attendance-cell:not(:disabled)')],index=cells.indexOf(input);if(index<0)return;
- const cols=Math.max(1,data.employees.length);let target=-1;
- if(event.key==='ArrowRight'&&input.selectionEnd===input.value.length)target=index+1;
- else if(event.key==='ArrowLeft'&&input.selectionStart===0)target=index-1;
- else if(event.key==='ArrowDown'||(event.key==='Enter'&&!event.shiftKey))target=index+cols;
- else if(event.key==='ArrowUp'||(event.key==='Enter'&&event.shiftKey))target=index-cols;
- if(target>=0&&target<cells.length){event.preventDefault();if(commitAttendanceCell(input))cells[target]?.focus();}
+  const cells=[...document.querySelectorAll('#monthlyAttendanceGrid .attendance-cell:not(:disabled)')],index=cells.indexOf(input);if(index<0)return;
+  let target=-1;
+  if(event.key==='ArrowDown'||(event.key==='Enter'&&!event.shiftKey))target=index+1;
+  else if(event.key==='ArrowUp'||(event.key==='Enter'&&event.shiftKey))target=index-1;
+  if(target>=0&&target<cells.length){event.preventDefault();if(commitAttendanceCell(input))cells[target]?.focus();}
 }
 function renderMonthlyPayroll(){
  renderMonthlyAttendanceGrid();
