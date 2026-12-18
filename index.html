@@ -15,6 +15,22 @@
 #monthlyPayrollSummary tbody td:nth-child(2){font-weight:600}
 #monthlyPayrollSummary tfoot th{background:#dcecff;color:#17365d;font-weight:800}
 #monthlyPayrollSummary .actions{flex-wrap:nowrap}
+#monthlyAttendanceGrid{overflow:auto;border:1px solid #9ca3af;background:#fff}
+#monthlyAttendanceGrid table{width:100%;min-width:320px!important;border-collapse:collapse;table-layout:fixed;font:11px Arial,sans-serif;color:#111}
+#monthlyAttendanceGrid th,#monthlyAttendanceGrid td{border:1px solid #777;padding:2px 5px;height:20px}
+#monthlyAttendanceGrid .month-title{background:#fff!important;color:#111!important;text-align:center;font-weight:700}
+#monthlyAttendanceGrid .attendance-band{background:#e8e8e8!important;color:#111!important;text-align:center;font-weight:700}
+#monthlyAttendanceGrid .attendance-date{width:110px;text-align:left;white-space:nowrap}
+#monthlyAttendanceGrid .attendance-date .day-name{display:inline-block;width:42px;font-weight:700}
+#monthlyAttendanceGrid .attendance-date.sunday-cell{color:#d00000!important;background:#fff!important}
+#monthlyAttendanceGrid .attendance-month-cell{min-width:58px;text-align:center}
+#monthlyAttendanceGrid .attendance-cell{width:100%;height:19px;min-width:0;padding:0;border:0;background:transparent;color:#111;text-align:center;font:11px Arial,sans-serif;outline:none}
+#monthlyAttendanceGrid .attendance-cell:focus{background:#fff7cc!important;outline:2px solid #2563eb!important;outline-offset:-2px}
+#monthlyAttendanceGrid tr.week-separator td{border-top:2px solid #333}
+body.dark #monthlyAttendanceGrid,body.dark #monthlyAttendanceGrid table,body.dark #monthlyAttendanceGrid td,body.dark #monthlyAttendanceGrid th{background:#fff!important;color:#111!important;border-color:#777!important}
+body.dark #monthlyAttendanceGrid .attendance-band{background:#e8e8e8!important;color:#111!important}
+@media(max-width:600px){#monthlyAttendanceGrid table{font-size:10px}#monthlyAttendanceGrid .attendance-date{width:94px}#monthlyAttendanceGrid .attendance-date .day-name{width:36px}}
+
 /* Tampilan rekap bulanan ringkas: lembar kerja portrait, tanpa paksa lebar landscape */
 #monthlyPayrollSummary .monthly-sheet-table{width:100%!important;min-width:100%!important;table-layout:fixed!important;font-size:10px!important}
 #monthlyPayrollSummary .monthly-sheet-table th,#monthlyPayrollSummary .monthly-sheet-table td{white-space:normal!important;overflow-wrap:anywhere;padding:6px 3px!important;text-align:center}
@@ -825,6 +841,7 @@ body.dark #weekGrid table tfoot th:first-child{background:#0866D5!important;colo
    <label class="field">Pemotongan kasbon (Rp)<input id="monthlyLoanDeduction" type="number" min="0" value="0"></label>
   </div>
   <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px"><button type="button" onclick="saveMonthlyPay()">Simpan Gaji Bulanan</button><button type="button" class="gray" onclick="saveMonthlyPayAndShowSlip()">Simpan & Lihat Slip</button></div>
+  <h3>Absensi Harian Bulanan</h3><p class="muted">Format lembar kerja seperti contoh. Input di sini tersimpan dan terhubung dengan absensi mingguan serta perhitungan gaji.</p><div id="monthlyAttendanceGrid" class="table monthly-attendance-sheet" tabindex="0" role="region" aria-label="Absensi harian bulanan"></div>
   <h3>Rekap Semua Karyawan Bulanan</h3><div id="monthlyPayrollSummary" class="table" tabindex="0" role="region" aria-label="Rekap gaji bulanan"></div>
   <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 20px"><button type="button" onclick="printMonthlyPayroll()">Cetak Rekap Bulanan / Simpan PDF</button><button type="button" class="gray" onclick="exportMonthlyPayrollExcel()">Ekspor Excel Bulanan</button></div>
   <h3>Input Dana / Material Bulanan</h3>
@@ -1142,7 +1159,32 @@ function renderMonthlyTransactions(){
  const rows=items.map(x=>[rupiah(x.dana),rupiah(x.material),safe(x.date),safe(x.payer||'-'),safe(x.project||'-'),safe(x.po||'-'),'<button type="button" class="red no-print" onclick="deleteWeeklyTransaction(\''+x.id+'\');renderMonthlyPayroll()">Hapus</button>']);
  box.innerHTML=table(['Dana','Material','Tanggal','Yang Bayar','Proyek','No. PO','Aksi'],rows);
 }
+function renderMonthlyAttendanceGrid(){
+ const box=$('monthlyAttendanceGrid');if(!box)return;
+ const month=$('monthlyPayrollMonth')?.value||monthNow(),[yy,mm]=month.split('-').map(Number);
+ const first=month+'-01',last=month+'-'+String(new Date(yy,mm,0).getDate()).padStart(2,'0');
+ const start=datePlus(first,-new Date(yy,mm-1,1).getDay()),end=datePlus(last,6-new Date(yy,mm,0).getDay());
+ const employees=data.employees,days=['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
+ let html='<table><thead><tr><th class="month-title" colspan="'+(employees.length+1)+'">'+new Date(yy,mm-1,1).toLocaleDateString('id-ID',{month:'short',year:'2-digit'}).replace(' ','-')+'</th></tr><tr><th class="attendance-band" colspan="'+(employees.length+1)+'">ABSEN MASUK KERJA</th></tr><tr><th class="attendance-date">TANGGAL</th>'+employees.map(e=>'<th>'+safe(e.name)+'</th>').join('')+'</tr></thead><tbody>';
+ for(let d=start;d<=end;d=datePlus(d,1)){
+  const dt=new Date(d+'T12:00:00'),dow=dt.getDay(),inMonth=d>=first&&d<=last;
+  if(dow===0&&d!==start)html+='<tr><td class="attendance-band" colspan="'+(employees.length+1)+'">ABSEN MASUK KERJA</td></tr>';
+  html+='<tr'+(dow===0?' class="week-separator"':'')+'><td class="attendance-date'+(dow===0?' sunday-cell':'')+'"'+(!inMonth?' style="color:#999;background:#f3f4f6"':'')+'><span class="day-name">'+days[dow]+'</span>'+d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4)+'</td>';
+  html+=employees.map(e=>{const value=inMonth?weekAttendance(e.id,d):'';return '<td class="attendance-month-cell"><input class="attendance-cell" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-employee="'+e.id+'" data-date="'+d+'" value="'+safe(value)+'" placeholder="" '+(!inMonth?'disabled':'')+' onchange="commitAttendanceCell(this)" onkeydown="monthlyAttendanceKeydown(event,this)" onfocus="this.select()" aria-label="Absensi '+safe(e.name)+' '+d+'"></td>'}).join('')+'</tr>';
+ }
+ html+='</tbody></table>';box.innerHTML=html;
+}
+function monthlyAttendanceKeydown(event,input){
+ const cells=[...document.querySelectorAll('#monthlyAttendanceGrid .attendance-cell:not(:disabled)')],index=cells.indexOf(input);if(index<0)return;
+ const cols=Math.max(1,data.employees.length);let target=-1;
+ if(event.key==='ArrowRight'&&input.selectionEnd===input.value.length)target=index+1;
+ else if(event.key==='ArrowLeft'&&input.selectionStart===0)target=index-1;
+ else if(event.key==='ArrowDown'||(event.key==='Enter'&&!event.shiftKey))target=index+cols;
+ else if(event.key==='ArrowUp'||(event.key==='Enter'&&event.shiftKey))target=index-cols;
+ if(target>=0&&target<cells.length){event.preventDefault();if(commitAttendanceCell(input))cells[target]?.focus();}
+}
 function renderMonthlyPayroll(){
+ renderMonthlyAttendanceGrid();
  const box=$('monthlyPayrollSummary');if(!box)return;const {from,to}=monthlyPeriod(),employees=data.employees.filter(e=>e.type==='monthly'),tx=allTransactions().filter(x=>x.date&&x.date>=from&&x.date<=to);
  let sums={base:0,extra:0,deduction:0,loanCut:0,dana:0,material:0,total:0},loanSums={loans:0,repayments:0,balance:0};
  const rows=employees.map((e,i)=>{
@@ -1309,7 +1351,7 @@ function addLoanEntry(){
 function deleteLoanEntry(id){if(!confirm('Hapus transaksi kasbon ini?'))return;if(editingLoanId===id)cancelLoanEdit();data.loans=(data.loans||[]).filter(x=>x.id!==id);save()}
 function exportBackup(){let blob=new Blob([JSON.stringify({app:'Perhitungan Upah',version:2,exportedAt:new Date().toISOString(),data},null,2)],{type:'application/json'});let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='backup-perhitungan-upah-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}
 function importBackupFile(file){if(!file)return;let reader=new FileReader();reader.onload=()=>{try{let p=JSON.parse(reader.result);p=p.data||p;if(!Array.isArray(p.employees)||!Array.isArray(p.payroll)||!Array.isArray(p.attendance)||!p.weekInfo)throw new Error('Struktur backup tidak sesuai');if(!confirm('Backup akan mengganti data saat ini. Lanjutkan?'))return;data={employees:p.employees,payroll:p.payroll,attendance:p.attendance,weekInfo:p.weekInfo,dateColors:p.dateColors||{},loans:Array.isArray(p.loans)?p.loans:[]};persistData();render();alert('Backup berhasil dipulihkan')}catch(e){alert('File backup tidak valid: '+e.message)}};reader.onerror=()=>alert('File gagal dibaca');reader.readAsText(file)}
-function initPayrollApp(){data.employees.filter(e=>String(e.name||'').trim().toUpperCase()==='JACK').forEach(e=>{e.type='monthly'});persistData();['dashboardFrom','dashboardTo'].forEach(id=>$(id).addEventListener('change',renderDashboard));$('dateColorDate').value=weekKey();const loanDateInput=$('loanDate');const localToday=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};loanDateInput.value=localToday();const updateLoanDatePreview=()=>{$('loanDatePreview').textContent='Tanggal dipilih: '+(loanDateInput.value||'-')};loanDateInput.addEventListener('input',updateLoanDatePreview);loanDateInput.addEventListener('change',updateLoanDatePreview);updateLoanDatePreview();$('employeeSearch').addEventListener('input',()=>render());['month','periodEnd'].forEach(id=>$(id).addEventListener('change',renderInputPayrollSummary));['days','person'].forEach(id=>$(id).addEventListener('change',renderInputPayrollSummary));['loanFilterSearch'].forEach(id=>$(id).addEventListener('input',renderLoanLedger));['loanFilterType','loanFilterFrom','loanFilterTo'].forEach(id=>$(id).addEventListener('change',renderLoanLedger));$('importBackupButton').addEventListener('click',()=>$('backupFile').click());$('backupFile').addEventListener('change',e=>{importBackupFile(e.target.files?.[0]);e.target.value=''});$('month').value=weekKey();$('periodEnd').value=weekDates()[6];$('month').addEventListener('change',()=>{$('periodEnd').value=datePlus($('month').value,6)});$('monthlyPayrollMonth').value=monthNow();$('monthlyPayrollMonth').addEventListener('change',()=>{const p=monthlyPeriod();$('monthlyTransactionDate').value=p.from;loadMonthlyPayForm();renderMonthlyPayroll()});$('monthlyPerson').addEventListener('change',loadMonthlyPayForm);$('monthlyTransactionDate').value=monthNow()+'-01';$('slipFrom').value=weekKey();$('slipTo').value=weekDates()[6];$('slipFrom').addEventListener('change',()=>{$('slipTo').value=datePlus($('slipFrom').value,6)});$('weekStart').value=(()=>{let d=new Date();d.setDate(d.getDate()-((d.getDay()+1)%7));return d.toISOString().slice(0,10)})();$('weekStart').addEventListener('change',()=>{renderWeek();$('materialDate').value=weekDates()[6];$('dashboardFrom').value=weekKey();$('dashboardTo').value=weekDates()[6];renderDashboard()});$('dashboardFrom').value=weekKey();$('dashboardTo').value=weekDates()[6];load();if(data.employees.length===0)seedExampleData();$('reportFrom').value=weekKey();$('reportTo').value=weekDates()[6];render();}
+function initPayrollApp(){data.employees.filter(e=>String(e.name||'').trim().toUpperCase()==='JACK').forEach(e=>{e.type='monthly'});persistData();['dashboardFrom','dashboardTo'].forEach(id=>$(id).addEventListener('change',renderDashboard));$('dateColorDate').value=weekKey();const loanDateInput=$('loanDate');const localToday=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};loanDateInput.value=localToday();const updateLoanDatePreview=()=>{$('loanDatePreview').textContent='Tanggal dipilih: '+(loanDateInput.value||'-')};loanDateInput.addEventListener('input',updateLoanDatePreview);loanDateInput.addEventListener('change',updateLoanDatePreview);updateLoanDatePreview();$('employeeSearch').addEventListener('input',()=>render());['month','periodEnd'].forEach(id=>$(id).addEventListener('change',renderInputPayrollSummary));['days','person'].forEach(id=>$(id).addEventListener('change',renderInputPayrollSummary));['loanFilterSearch'].forEach(id=>$(id).addEventListener('input',renderLoanLedger));['loanFilterType','loanFilterFrom','loanFilterTo'].forEach(id=>$(id).addEventListener('change',renderLoanLedger));$('importBackupButton').addEventListener('click',()=>$('backupFile').click());$('backupFile').addEventListener('change',e=>{importBackupFile(e.target.files?.[0]);e.target.value=''});$('month').value=weekKey();$('periodEnd').value=weekDates()[6];$('month').addEventListener('change',()=>{$('periodEnd').value=datePlus($('month').value,6)});$('monthlyPayrollMonth').value=monthNow();$('monthlyPayrollMonth').addEventListener('change',()=>{const p=monthlyPeriod();$('monthlyTransactionDate').value=p.from;loadMonthlyPayForm();renderMonthlyPayroll();renderMonthlyAttendanceGrid()});$('monthlyPerson').addEventListener('change',loadMonthlyPayForm);$('monthlyTransactionDate').value=monthNow()+'-01';$('slipFrom').value=weekKey();$('slipTo').value=weekDates()[6];$('slipFrom').addEventListener('change',()=>{$('slipTo').value=datePlus($('slipFrom').value,6)});$('weekStart').value=(()=>{let d=new Date();d.setDate(d.getDate()-((d.getDay()+1)%7));return d.toISOString().slice(0,10)})();$('weekStart').addEventListener('change',()=>{renderWeek();$('materialDate').value=weekDates()[6];$('dashboardFrom').value=weekKey();$('dashboardTo').value=weekDates()[6];renderDashboard()});$('dashboardFrom').value=weekKey();$('dashboardTo').value=weekDates()[6];load();if(data.employees.length===0)seedExampleData();$('reportFrom').value=weekKey();$('reportTo').value=weekDates()[6];render();}
 
 </script>
 <script>
