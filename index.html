@@ -769,6 +769,18 @@ body.dark #weekGrid table tfoot th:first-child{background:#0866D5!important;colo
  <div id="monthlyPayroll" class="pane">
   <h3>Input & Rekap Gaji Bulanan</h3>
   <p class="muted">Khusus karyawan berjenis upah Bulanan. Periode otomatis tanggal 1 sampai hari terakhir bulan yang dipilih.</p>
+  <h3>Tambah / Edit Karyawan dari Rekap Bulanan</h3>
+  <div class="grid no-print">
+   <label class="field">Nama Karyawan<input id="monthlyEmployeeName" placeholder="Nama karyawan"></label>
+   <label class="field">Jabatan<input id="monthlyEmployeeJob" placeholder="Jabatan"></label>
+   <label class="field">Jenis Upah<select id="monthlyEmployeeType"><option value="monthly">Bulanan</option><option value="daily">Harian</option></select></label>
+   <label class="field">Tarif / Gaji (Rp)<input id="monthlyEmployeeRate" type="number" min="0" placeholder="Nominal upah"></label>
+  </div>
+  <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px">
+   <button type="button" id="monthlyEmployeeSaveBtn" onclick="saveMonthlyEmployee()">Tambah Karyawan</button>
+   <button type="button" class="gray" id="monthlyEmployeeCancelBtn" style="display:none" onclick="cancelMonthlyEmployeeEdit()">Batal Edit</button>
+  </div>
+  <p class="muted">Daftar ini terhubung dengan Data Karyawan dan Laporan Mingguan. Perubahan berlaku di kedua bagian.</p>
   <div class="grid no-print">
    <label class="field">Bulan Rekap<input id="monthlyPayrollMonth" type="month"></label>
    <label class="field">Karyawan Bulanan<select id="monthlyPerson"></select></label>
@@ -1044,6 +1056,35 @@ function loadMonthlyPayForm(){
  const p=e?data.payroll.find(x=>x.employeeId===e.id&&x.periodStart===from&&x.periodEnd===to):null;
  if(p){$('monthlyOvertime').value=p.overtime||0;$('monthlyMeal').value=p.meal||0;$('monthlyExtra').value=p.extra||0;$('monthlyDeduction').value=p.deduction||0;$('monthlyLoanDeduction').value=p.loanDeduction||0;}
 }
+let editingMonthlyEmployeeId=null;
+function cancelMonthlyEmployeeEdit(){
+ editingMonthlyEmployeeId=null;
+ ['monthlyEmployeeName','monthlyEmployeeJob','monthlyEmployeeRate'].forEach(id=>$(id).value='');
+ $('monthlyEmployeeType').value='monthly';
+ $('monthlyEmployeeSaveBtn').textContent='Tambah Karyawan';
+ $('monthlyEmployeeCancelBtn').style.display='none';
+}
+function saveMonthlyEmployee(){
+ const name=$('monthlyEmployeeName').value.trim(),job=$('monthlyEmployeeJob').value.trim(),rateText=$('monthlyEmployeeRate').value,rate=Number(rateText),type=$('monthlyEmployeeType').value;
+ if(!name||rateText===''||!Number.isFinite(rate)||rate<0){alert('Isi nama dan tarif/gaji karyawan dengan benar.');return;}
+ const duplicate=data.employees.find(e=>e.id!==editingMonthlyEmployeeId&&String(e.name||'').trim().toLowerCase()===name.toLowerCase());
+ if(duplicate){alert('Nama karyawan tersebut sudah terdaftar. Gunakan fitur Edit pada data yang sudah ada.');return;}
+ if(editingMonthlyEmployeeId){
+  const e=data.employees.find(x=>x.id===editingMonthlyEmployeeId);if(!e)return;
+  e.name=name;e.job=job;e.type=type;e.rate=rate;
+  cancelMonthlyEmployeeEdit();save();alert('Data karyawan diperbarui dan tersambung ke bagian mingguan serta bulanan.');return;
+ }
+ data.employees.push({id:'e'+Date.now()+'_'+Math.random().toString(16).slice(2),name,job,type,rate});
+ cancelMonthlyEmployeeEdit();save();alert('Karyawan ditambahkan. Data tersedia di bagian mingguan dan bulanan.');
+}
+function editMonthlyEmployee(id){
+ const e=data.employees.find(x=>x.id===id);if(!e)return;
+ editingMonthlyEmployeeId=id;
+ $('monthlyEmployeeName').value=e.name||'';$('monthlyEmployeeJob').value=e.job||'';
+ $('monthlyEmployeeType').value=e.type==='monthly'?'monthly':'daily';$('monthlyEmployeeRate').value=e.rate??0;
+ $('monthlyEmployeeSaveBtn').textContent='Simpan Perubahan';$('monthlyEmployeeCancelBtn').style.display='inline-block';
+ $('monthlyEmployeeName').focus();$('monthlyEmployeeName').scrollIntoView({behavior:'smooth',block:'center'});
+}
 function saveMonthlyPay(){
  const e=data.employees.find(x=>x.id===$('monthlyPerson').value),{from,to}=monthlyPeriod();
  if(!e||e.type!=='monthly'){alert('Pilih karyawan dengan jenis upah Bulanan.');return false;}
@@ -1076,7 +1117,7 @@ function renderMonthlyPayroll(){
   const p=data.payroll.find(x=>x.employeeId===e.id&&x.periodStart===from&&x.periodEnd===to)||{},cost=employeeTransactionTotals(e,tx),base=Number(e.rate||0),extra=Number(p.overtime||0)+Number(p.meal||0)+Number(p.extra||0),deduction=Number(p.deduction||0),loanCut=Number(p.loanDeduction||0);
   const loanRows=(data.loans||[]).filter(x=>x.employeeId===e.id&&x.date&&x.date<=to),loans=loanRows.filter(x=>x.type==='loan').reduce((a,x)=>a+Number(x.amount||0),0),repayments=loanRows.filter(x=>x.type==='repayment').reduce((a,x)=>a+Number(x.amount||0),0),balance=loanBalanceAt(e.id,to),total=base+extra-deduction-loanCut+cost.dana+cost.material;
   sums.base+=base;sums.extra+=extra;sums.deduction+=deduction;sums.loanCut+=loanCut;sums.dana+=cost.dana;sums.material+=cost.material;sums.total+=total;loanSums.loans+=loans;loanSums.repayments+=repayments;loanSums.balance+=balance;
-  return '<tr><td>'+(i+1)+'</td><td><b>'+safe(e.name)+'</b></td><td>'+days.toLocaleString('id-ID')+'</td><td>'+rupiah(base)+'</td><td>'+rupiah(extra)+'</td><td>'+rupiah(deduction)+'</td><td>'+rupiah(loans)+'</td><td>'+rupiah(repayments)+'</td><td>'+rupiah(loanCut)+'</td><td>'+rupiah(balance)+'</td><td>'+rupiah(cost.dana)+'</td><td>'+rupiah(cost.material)+'</td><td><b>'+rupiah(total)+'</b></td><td><button type="button" onclick="openEmployeeWeeklySlip(\''+e.id+'\')">Lihat Slip</button></td></tr>';
+  return '<tr><td>'+(i+1)+'</td><td><b>'+safe(e.name)+'</b><br><small>'+safe(e.job||'-')+'</small></td><td>'+days.toLocaleString('id-ID')+'</td><td>'+rupiah(base)+'</td><td>'+rupiah(extra)+'</td><td>'+rupiah(deduction)+'</td><td>'+rupiah(loans)+'</td><td>'+rupiah(repayments)+'</td><td>'+rupiah(loanCut)+'</td><td>'+rupiah(balance)+'</td><td>'+rupiah(cost.dana)+'</td><td>'+rupiah(cost.material)+'</td><td><b>'+rupiah(total)+'</b></td><td><div class="actions"><button type="button" onclick="editMonthlyEmployee(\''+e.id+'\')">Edit</button><button type="button" class="gray" onclick="openEmployeeWeeklySlip(\''+e.id+'\')">Lihat Slip</button></div></td></tr>';
  }).join('');
  const totalRow='<tr><th colspan="3">TOTAL BULANAN</th><th>'+rupiah(sums.base)+'</th><th>'+rupiah(sums.extra)+'</th><th>'+rupiah(sums.deduction)+'</th><th>'+rupiah(loanSums.loans)+'</th><th>'+rupiah(loanSums.repayments)+'</th><th>'+rupiah(sums.loanCut)+'</th><th>'+rupiah(loanSums.balance)+'</th><th>'+rupiah(sums.dana)+'</th><th>'+rupiah(sums.material)+'</th><th>'+rupiah(sums.total)+'</th><th>-</th></tr>';
  box.innerHTML='<p><b>Periode: '+from+' s.d. '+to+'</b></p><table class="wage-report" style="min-width:1500px"><thead><tr><th>NO</th><th>NAMA KARYAWAN</th><th>HARI HADIR</th><th>GAJI BULANAN</th><th>TAMBAHAN</th><th>POTONGAN</th><th>TOTAL KASBON</th><th>PELUNASAN TUNAI</th><th>POTONGAN KASBON</th><th>SISA KASBON</th><th>DANA</th><th>MATERIAL</th><th>TOTAL DITERIMA + BIAYA</th><th>AKSI</th></tr></thead><tbody>'+(rows||'<tr><td colspan="14">Belum ada karyawan dengan jenis upah bulanan.</td></tr>')+'</tbody><tfoot>'+totalRow+'</tfoot></table><div class="report-total"><span>TOTAL GAJI BULANAN + BIAYA</span><strong>'+rupiah(sums.total)+'</strong></div>';
@@ -1439,11 +1480,18 @@ async function syncNormalizedPayrollTables(){
  const employeeMap=new Map();
  for(const e of data.employees){
   const matches=e.supabaseId&&byId.has(e.supabaseId)?[byId.get(e.supabaseId)]:(byName.get(norm(e.name))||[]);
+  const employeePayload={name:e.name,job:e.job||null,wage_type:e.type==='monthly'?'monthly':'daily',wage_rate:Number(e.rate||0)};
+  let remote=null;
   if(matches.length===1){
-   const remote=matches[0];employeeMap.set(e.id,remote.id);e.supabaseId=remote.id;result.mapped++;
-   const employeePayload={name:e.name,job:e.job||null,wage_type:e.type==='monthly'?'monthly':'daily',wage_rate:Number(e.rate||0)};
-   if(remote.name!==employeePayload.name||remote.job!==employeePayload.job||remote.wage_type!==employeePayload.wage_type||Number(remote.wage_rate||0)!==employeePayload.wage_rate){const update=await authClient.from('employees').update(employeePayload).eq('id',remote.id);if(update.error)result.errors.push('Karyawan '+e.name+': '+update.error.message);}
-  }else result.unmapped++;
+   remote=matches[0];
+   const update=await authClient.from('employees').update(employeePayload).eq('id',remote.id);
+   if(update.error)result.errors.push('Karyawan '+e.name+': '+update.error.message);
+  }else if(matches.length===0){
+   const created=await authClient.from('employees').insert(employeePayload).select('id,name,job,wage_type,wage_rate').single();
+   if(created.error)result.errors.push('Tambah karyawan '+e.name+': '+created.error.message);
+   else{remote=created.data;byId.set(remote.id,remote);const key=norm(remote.name);if(!byName.has(key))byName.set(key,[]);byName.get(key).push(remote);}
+  }else{result.unmapped++;continue;}
+  if(remote){employeeMap.set(e.id,remote.id);e.supabaseId=remote.id;result.mapped++;}
  }
  localStorage.setItem(KEY,JSON.stringify(data));
  const {data:remoteAttendance,error:attendanceError}=await authClient.from('attendance').select('id,employee_id,work_date,status');
