@@ -773,7 +773,6 @@ body.dark #weekGrid table tfoot th:first-child{background:#0866D5!important;colo
   <div class="grid no-print">
    <label class="field">Nama Karyawan<input id="monthlyEmployeeName" placeholder="Nama karyawan"></label>
    <label class="field">Jabatan<input id="monthlyEmployeeJob" placeholder="Jabatan"></label>
-   <label class="field">Jenis Upah<select id="monthlyEmployeeType"><option value="monthly">Bulanan</option><option value="daily">Harian</option></select></label>
    <label class="field">Tarif / Gaji (Rp)<input id="monthlyEmployeeRate" type="number" min="0" placeholder="Nominal upah"></label>
   </div>
   <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px">
@@ -1060,12 +1059,11 @@ let editingMonthlyEmployeeId=null;
 function cancelMonthlyEmployeeEdit(){
  editingMonthlyEmployeeId=null;
  ['monthlyEmployeeName','monthlyEmployeeJob','monthlyEmployeeRate'].forEach(id=>$(id).value='');
- $('monthlyEmployeeType').value='monthly';
  $('monthlyEmployeeSaveBtn').textContent='Tambah Karyawan';
  $('monthlyEmployeeCancelBtn').style.display='none';
 }
 function saveMonthlyEmployee(){
- const name=$('monthlyEmployeeName').value.trim(),job=$('monthlyEmployeeJob').value.trim(),rateText=$('monthlyEmployeeRate').value,rate=Number(rateText),type=$('monthlyEmployeeType').value;
+ const name=$('monthlyEmployeeName').value.trim(),job=$('monthlyEmployeeJob').value.trim(),rateText=$('monthlyEmployeeRate').value,rate=Number(rateText),type='monthly';
  if(!name||rateText===''||!Number.isFinite(rate)||rate<0){alert('Isi nama dan tarif/gaji karyawan dengan benar.');return;}
  const duplicate=data.employees.find(e=>e.id!==editingMonthlyEmployeeId&&String(e.name||'').trim().toLowerCase()===name.toLowerCase());
  if(duplicate){alert('Nama karyawan tersebut sudah terdaftar. Gunakan fitur Edit pada data yang sudah ada.');return;}
@@ -1081,7 +1079,7 @@ function editMonthlyEmployee(id){
  const e=data.employees.find(x=>x.id===id);if(!e)return;
  editingMonthlyEmployeeId=id;
  $('monthlyEmployeeName').value=e.name||'';$('monthlyEmployeeJob').value=e.job||'';
- $('monthlyEmployeeType').value=e.type==='monthly'?'monthly':'daily';$('monthlyEmployeeRate').value=e.rate??0;
+ $('monthlyEmployeeRate').value=e.rate??0;
  $('monthlyEmployeeSaveBtn').textContent='Simpan Perubahan';$('monthlyEmployeeCancelBtn').style.display='inline-block';
  $('monthlyEmployeeName').focus();$('monthlyEmployeeName').scrollIntoView({behavior:'smooth',block:'center'});
 }
