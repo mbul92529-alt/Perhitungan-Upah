@@ -707,6 +707,63 @@ body.dark #weekGrid table tfoot th:first-child{background:#0866D5!important;colo
  body.print-attendance #weekGrid td.attendance-date-cell{white-space:normal!important;text-align:left!important;padding:2mm 1.5mm!important}
  body.print-attendance #weekGrid .attendance-date-cell .attendance-day,body.print-attendance #weekGrid .attendance-date-cell .attendance-full-date{font-size:7pt!important;line-height:1.3!important}
 }
+
+/* Tipografi rekap bulanan: lebih jelas dan proporsional */
+#monthlyPayrollSummary .monthly-sheet-table{
+ font-family:Arial,Helvetica,sans-serif!important;
+ font-size:12px!important;
+ line-height:1.45!important;
+ letter-spacing:0!important;
+}
+#monthlyPayrollSummary .monthly-sheet-table thead th{
+ font-size:11px!important;
+ line-height:1.35!important;
+ font-weight:700!important;
+ padding:10px 6px!important;
+ vertical-align:middle!important;
+}
+#monthlyPayrollSummary .monthly-sheet-table tbody td{
+ font-size:12px!important;
+ line-height:1.45!important;
+ font-weight:400!important;
+ padding:9px 6px!important;
+ vertical-align:middle!important;
+}
+#monthlyPayrollSummary .monthly-sheet-table tbody td:nth-child(2){
+ font-size:12px!important;
+ font-weight:700!important;
+}
+#monthlyPayrollSummary .monthly-sheet-table tfoot th,
+#monthlyPayrollSummary .monthly-sheet-table tfoot td{
+ font-size:12px!important;
+ line-height:1.4!important;
+ font-weight:700!important;
+ padding:9px 6px!important;
+}
+#monthlyPayrollSummary .monthly-sheet-table .actions button{
+ font-family:Arial,Helvetica,sans-serif!important;
+ font-size:11px!important;
+ line-height:1.35!important;
+ font-weight:700!important;
+ padding:9px 7px!important;
+}
+#monthlyPayrollSummary .report-total{
+ font-family:Arial,Helvetica,sans-serif!important;
+ font-size:14px!important;
+ line-height:1.4!important;
+ font-weight:700!important;
+}
+#monthlyPayrollSummary>p{
+ font-family:Arial,Helvetica,sans-serif!important;
+ font-size:14px!important;
+ line-height:1.5!important;
+}
+@media(max-width:600px){
+ #monthlyPayrollSummary .monthly-sheet-table{font-size:10px!important}
+ #monthlyPayrollSummary .monthly-sheet-table thead th{font-size:9px!important;padding:7px 3px!important}
+ #monthlyPayrollSummary .monthly-sheet-table tbody td{font-size:10px!important;padding:7px 3px!important}
+ #monthlyPayrollSummary .monthly-sheet-table .actions button{font-size:9px!important;padding:6px 3px!important}
+}
 </style></head>
 <body>
 <header><div class="auth-top"><div><h1>PT HAJE SEKULA UTAMAINDO</h1><p>Sistem Perhitungan Upah Karyawan</p></div><div class="preferences no-print"><button id="themeToggle" class="gray" type="button">Mode Gelap</button><label class="preference-label" for="languageSelect">Bahasa</label><select id="languageSelect" aria-label="Pilih bahasa"><option value="id">Indonesia</option><option value="en">English</option><option value="zh">中文</option></select></div><div id="accountBar" class="hidden"><span id="accountName" style="margin-right:10px;font-size:13px"></span><button class="gray" onclick="signOutPayroll()">Keluar</button></div></div></header>
