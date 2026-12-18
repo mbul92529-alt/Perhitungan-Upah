@@ -919,13 +919,11 @@ function weekKey(){return $('weekStart').value||new Date().toISOString().slice(0
 function weekDates(){return Array.from({length:7},(_,i)=>datePlus(weekKey(),i))}
 function weekAttendance(employeeId,date){return data.attendance.find(a=>a.employeeId===employeeId&&a.date===date)?.status??''}
 function setWeekAttendance(employeeId,date,value){
- let cell=document.querySelector('#weekGrid .attendance-cell[data-employee="'+CSS.escape(employeeId)+'"][data-date="'+CSS.escape(date)+'"]');
- let row=cell?.closest('tr'),rowIndex=row?[...row.parentElement.children].indexOf(row):-1,colIndex=cell?[...cell.parentElement.parentElement.children].indexOf(cell.parentElement):-1;
  let a=data.attendance.find(x=>x.employeeId===employeeId&&x.date===date);
  if(a)a.status=value;else if(value!=='')data.attendance.push({employeeId,date,status:value});
  if(a&&value==='')data.attendance=data.attendance.filter(x=>!(x.employeeId===employeeId&&x.date===date));
- persistData();renderWeek();
- if(rowIndex>=0&&colIndex>=0)requestAnimationFrame(()=>document.querySelectorAll('#weekGrid tbody tr')[rowIndex]?.querySelectorAll('.attendance-cell')[colIndex]?.focus());
+ // Simpan langsung tanpa membangun ulang tabel. Ini menjaga fokus dan posisi kursor.
+ persistData();
 }
 function commitAttendanceCell(input){
  let value=String(input.value||'').trim().replace(',','.');
