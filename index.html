@@ -1597,6 +1597,7 @@ function initPayrollApp(){data.employees.filter(e=>String(e.name||'').trim().toU
 const AUTH_SUPABASE_URL='https://rkvzeoqyehwhucihcvih.supabase.co';
 const AUTH_SUPABASE_KEY='sb_publishable_FTGaQDyetlvlapPPWlfJNw_DEvZ-6qj';
 // Sesi disimpan per-tab: tetap aktif saat halaman di-refresh, tetapi berakhir saat tab/browser ditutup.
+const PAYROLL_WORKSPACE_OWNER_ID='cefdab7a-2a9c-4f5a-8963-7ff0a741f70a';
 let authClient=null;
 try{
  if(window.supabase&&typeof window.supabase.createClient==='function'){
@@ -1625,7 +1626,7 @@ async function refreshCloudWorkspace(source='Perangkat lain'){
   if(!user)return;
   const {data:profile,error:profileError}=await authClient.from('profiles').select('role').eq('id',user.id).single();
   if(profileError||profile?.role!=='admin')return;
-  const {data:row,error}=await authClient.from('payroll_workspace').select('payload,updated_at').eq('user_id',user.id).maybeSingle();
+  const {data:row,error}=await authClient.from('payroll_workspace').select('payload,updated_at').eq('user_id',PAYROLL_WORKSPACE_OWNER_ID).maybeSingle();
   if(error)throw error;
   if(row?.payload&&row.updated_at&&row.updated_at!==lastCloudUpdatedAt){
    applyCloudPayload(row.payload,row.updated_at);
@@ -1634,7 +1635,7 @@ async function refreshCloudWorkspace(source='Perangkat lain'){
  }catch(e){setCloudStatus('Gagal memeriksa pembaruan cloud: '+(e.message||'periksa koneksi'))}
  finally{remoteRefreshBusy=false}
 }
-function startWorkspaceRealtime(userId){
+function startWorkspaceRealtime(userId=PAYROLL_WORKSPACE_OWNER_ID){
  if(!authClient||!userId)return;
  if(workspaceChannel){authClient.removeChannel(workspaceChannel);workspaceChannel=null;}
  workspaceChannel=authClient.channel('payroll-workspace-'+userId)
@@ -1722,7 +1723,7 @@ async function syncWorkspaceToCloud(){
   if(!user)return;
   const {data:p,error:pe}=await authClient.from('profiles').select('role').eq('id',user.id).single();
   if(pe||p?.role!=='admin')return;
-  const {data:latest,error:latestError}=await authClient.from('payroll_workspace').select('payload,updated_at').eq('user_id',user.id).maybeSingle();
+  const {data:latest,error:latestError}=await authClient.from('payroll_workspace').select('payload,updated_at').eq('user_id',PAYROLL_WORKSPACE_OWNER_ID).maybeSingle();
   if(latestError)throw new Error('Pemeriksaan data terbaru: '+latestError.message);
   if(latest?.updated_at&&lastCloudUpdatedAt&&latest.updated_at!==lastCloudUpdatedAt){
    applyCloudPayload(latest.payload,latest.updated_at);
@@ -1736,10 +1737,10 @@ async function syncWorkspaceToCloud(){
   }
   setCloudStatus('Sinkronisasi data ke Supabase...');
   const stamp=new Date().toISOString();
-  const {error}=await authClient.from('payroll_workspace').upsert({user_id:user.id,payload:data,updated_at:stamp},{onConflict:'user_id'});
+  const {error}=await authClient.from('payroll_workspace').upsert({user_id:PAYROLL_WORKSPACE_OWNER_ID,payload:data,updated_at:stamp},{onConflict:'user_id'});
   if(error)throw new Error('Workspace: '+error.message);
   const synced=await syncNormalizedPayrollTables();
-  const {error:mappingSaveError}=await authClient.from('payroll_workspace').upsert({user_id:user.id,payload:data,updated_at:stamp},{onConflict:'user_id'});
+  const {error:mappingSaveError}=await authClient.from('payroll_workspace').upsert({user_id:PAYROLL_WORKSPACE_OWNER_ID,payload:data,updated_at:stamp},{onConflict:'user_id'});
   if(mappingSaveError)console.warn('Penyimpanan pemetaan karyawan:',mappingSaveError.message);
   lastCloudUpdatedAt=stamp;
   const detail=synced.errors.length?' • '+synced.errors.length+' catatan gagal. ':' • ';
@@ -1750,7 +1751,7 @@ async function syncWorkspaceToCloud(){
   console.warn('Cloud sync:',e);
  }finally{remoteSyncBusy=false}
 }
-async function loadRemoteWorkspace(){if(!authClient)return;try{const {data:s}=await authClient.auth.getSession();const user=s?.session?.user;if(!user)return;const {data:p,error:pe}=await authClient.from('profiles').select('role').eq('id',user.id).single();if(pe||p?.role!=='admin')return;const {data:r,error}=await authClient.from('payroll_workspace').select('payload,updated_at').eq('user_id',user.id).maybeSingle();if(error){setCloudStatus('Database cloud belum disiapkan. Jalankan SQL setup.');console.warn('Cloud load:',error.message);return}if(r?.payload){applyCloudPayload(r.payload,r.updated_at);render();setCloudStatus('Data cloud dimuat • '+new Date(r.updated_at||Date.now()).toLocaleString('id-ID'))}else{await syncWorkspaceToCloud();setCloudStatus('Data lokal awal disimpan ke cloud.')}startWorkspaceRealtime(user.id);if(!window.payrollCloudPoller)window.payrollCloudPoller=setInterval(()=>{if(document.visibilityState==='visible')refreshCloudWorkspace('pemeriksaan otomatis')},15000);window.addEventListener('focus',()=>refreshCloudWorkspace('saat halaman dibuka'));}catch(e){setCloudStatus('Data lokal tetap aman; cloud belum tersambung.');console.warn(e)}}
+async function loadRemoteWorkspace(){if(!authClient)return;try{const {data:s}=await authClient.auth.getSession();const user=s?.session?.user;if(!user)return;const {data:p,error:pe}=await authClient.from('profiles').select('role').eq('id',user.id).single();if(pe||p?.role!=='admin')return;const {data:r,error}=await authClient.from('payroll_workspace').select('payload,updated_at').eq('user_id',PAYROLL_WORKSPACE_OWNER_ID).maybeSingle();if(error){setCloudStatus('Database cloud belum disiapkan. Jalankan SQL setup.');console.warn('Cloud load:',error.message);return}if(r?.payload){applyCloudPayload(r.payload,r.updated_at);render();setCloudStatus('Data cloud dimuat • '+new Date(r.updated_at||Date.now()).toLocaleString('id-ID'))}else{await syncWorkspaceToCloud();setCloudStatus('Data lokal awal disimpan ke cloud.')}startWorkspaceRealtime(PAYROLL_WORKSPACE_OWNER_ID);if(!window.payrollCloudPoller)window.payrollCloudPoller=setInterval(()=>{if(document.visibilityState==='visible')refreshCloudWorkspace('pemeriksaan otomatis')},15000);window.addEventListener('focus',()=>refreshCloudWorkspace('saat halaman dibuka'));}catch(e){setCloudStatus('Data lokal tetap aman; cloud belum tersambung.');console.warn(e)}}
 function showLoginError(message){$('loginError').textContent=message||''}
 async function enterPayroll(profile){
  $('loginGate').classList.add('hidden');
@@ -1862,7 +1863,7 @@ async function reviewAccount(userId,status,employeeId=''){
  $('approvalMessage').textContent='Memproses...';
  const {data:authData}=await authClient.auth.getUser();
  if(status==='approved'){
-  const {error:mapError}=await authClient.from('profiles').update({role:'employee',employee_id:employeeId}).eq('id',userId);
+  const {error:mapError}=await authClient.from('profiles').update({role:'admin',employee_id:employeeId}).eq('id',userId);
   if(mapError){$('approvalMessage').textContent='Gagal memasangkan akun ke data karyawan: '+mapError.message;return;}
  }
  const {error}=await authClient.from('account_requests').update({status,reviewed_at:new Date().toISOString(),reviewed_by:authData?.user?.id||null}).eq('user_id',userId);
