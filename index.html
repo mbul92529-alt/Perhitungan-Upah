@@ -1601,10 +1601,12 @@ const PAYROLL_WORKSPACE_OWNER_ID='cefdab7a-2a9c-4f5a-8963-7ff0a741f70a';
 let authClient=null;
 try{
  if(window.supabase&&typeof window.supabase.createClient==='function'){
-  // Hapus sesi per-tab lama dari versi sebelumnya agar tidak terbaca lagi.
-  try{window.sessionStorage.removeItem('sb-rkvzeoqyehwhucihcvih-auth-token');}catch(_){}
+  // Bersihkan token lama dari versi sebelumnya di kedua penyimpanan browser.
+  const oldAuthKey='sb-rkvzeoqyehwhucihcvih-auth-token';
+  try{window.sessionStorage.removeItem(oldAuthKey);}catch(_){}
+  try{window.localStorage.removeItem(oldAuthKey);}catch(_){}
   authClient=window.supabase.createClient(AUTH_SUPABASE_URL,AUTH_SUPABASE_KEY,{
-   auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:true}
+   auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
   });
  }else{
   console.error('Supabase SDK belum berhasil dimuat.');
