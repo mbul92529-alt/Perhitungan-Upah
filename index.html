@@ -1596,13 +1596,15 @@ function initPayrollApp(){data.employees.filter(e=>String(e.name||'').trim().toU
 <script>
 const AUTH_SUPABASE_URL='https://rkvzeoqyehwhucihcvih.supabase.co';
 const AUTH_SUPABASE_KEY='sb_publishable_FTGaQDyetlvlapPPWlfJNw_DEvZ-6qj';
-// Sesi disimpan per-tab: tetap aktif saat halaman di-refresh, tetapi berakhir saat tab/browser ditutup.
+// Login tidak dipertahankan setelah halaman dimuat ulang. Setiap refresh wajib login kembali.
 const PAYROLL_WORKSPACE_OWNER_ID='cefdab7a-2a9c-4f5a-8963-7ff0a741f70a';
 let authClient=null;
 try{
  if(window.supabase&&typeof window.supabase.createClient==='function'){
+  // Hapus sesi per-tab lama dari versi sebelumnya agar tidak terbaca lagi.
+  try{window.sessionStorage.removeItem('sb-rkvzeoqyehwhucihcvih-auth-token');}catch(_){}
   authClient=window.supabase.createClient(AUTH_SUPABASE_URL,AUTH_SUPABASE_KEY,{
-   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.sessionStorage}
+   auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:true}
   });
  }else{
   console.error('Supabase SDK belum berhasil dimuat.');
